@@ -265,6 +265,7 @@ public class SettingsValues {
         mGestureTrailFadeoutDuration = prefs.getInt(Settings.PREF_GESTURE_TRAIL_FADEOUT_DURATION, Defaults.PREF_GESTURE_TRAIL_FADEOUT_DURATION);
         mSuggestionStripHiddenPerUserSettings = mToolbarMode == ToolbarMode.HIDDEN || mToolbarMode == ToolbarMode.TOOLBAR_KEYS;
         helium314.keyboard.latin.WboardPersonal.INSTANCE.load(prefs);
+        helium314.keyboard.latin.WboardLook.INSTANCE.load(prefs);
         mOverrideShowingSuggestions = mInputAttributes.mMayOverrideShowingSuggestions
                 && !helium314.keyboard.latin.WboardPersonal.forField(mInputAttributes.mInputType).isEmpty()
                 || mInputAttributes.mMayOverrideShowingSuggestions

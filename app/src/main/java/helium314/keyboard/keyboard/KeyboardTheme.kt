@@ -116,8 +116,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         @JvmStatic
         fun getKeyboardTheme(context: Context): KeyboardTheme {
             val prefs = context.prefs()
-            val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
-            val borders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
+            // Wboard: oblik tipki određuje Wboard (okvir ili samo slova)
+            val style = STYLE_MATERIAL
+            val borders = helium314.keyboard.latin.WboardLook.hasBorders(prefs)
             val matchingId = when (style) {
                 STYLE_HOLO -> THEME_ID_HOLO_BASE
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
@@ -141,6 +142,24 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                 prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)
             val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)
 
+            if (SettingsActivity.forceTheme == null) {
+                // Wboard: boje iz Wboard teme ili svoje boje
+                val wl = helium314.keyboard.latin.WboardLook
+                wl.load(prefs)
+                val t = wl.currentTheme(prefs)
+                return DefaultColors(
+                    STYLE_MATERIAL,
+                    wl.hasBorders(prefs),
+                    wl.ACCENT,
+                    t.bg,
+                    t.key,
+                    t.spec,
+                    t.key,
+                    t.text,
+                    androidx.core.graphics.ColorUtils.blendARGB(t.text, t.bg, 0.45f),
+                    keyboardBackground = Settings.readUserBackgroundImage(context, isNight)
+                )
+            }
             return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
         }
 

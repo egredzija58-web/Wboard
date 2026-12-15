@@ -59,7 +59,7 @@ fun SettingsNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = startDestination ?: SettingsDestination.Settings,
+        startDestination = startDestination ?: helium314.keyboard.settings.screens.WbRoutes.Home,
         enterTransition = { slideInHorizontally(initialOffsetX = { +it * dir }, animationSpec = animation) },
         exitTransition = { slideOutHorizontally(targetOffsetX = { -it * dir }, animationSpec = animation) },
         popEnterTransition = { slideInHorizontally(initialOffsetX = { -it * dir }, animationSpec = animation) },
@@ -83,7 +83,33 @@ fun SettingsNavHost(
             )
         }
         composable(SettingsDestination.MyDictionary) {
-            helium314.keyboard.settings.screens.MyDictionaryScreen(onClickBack = ::goBack)
+            helium314.keyboard.settings.screens.WboardMyDictScreen(onBack = ::goBack)
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Home) {
+            helium314.keyboard.settings.screens.WboardHomeScreen(onNavigate = { navController.navigate(it) }, onBack = ::goBack)
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Look) {
+            helium314.keyboard.settings.screens.WboardLookScreen(onBack = ::goBack)
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Combos) {
+            helium314.keyboard.settings.screens.WboardCombosScreen(onBack = ::goBack)
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Lang) {
+            helium314.keyboard.settings.screens.WboardLangScreen(onBack = ::goBack,
+                onLanguages = { navController.navigate(SettingsDestination.Languages) },
+                onDictionaries = { navController.navigate(SettingsDestination.Dictionaries) })
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Correct) {
+            helium314.keyboard.settings.screens.WboardCorrectScreen(onBack = ::goBack,
+                onMore = { navController.navigate(SettingsDestination.TextCorrection) })
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Touch) {
+            helium314.keyboard.settings.screens.WboardTouchScreen(onBack = ::goBack)
+        }
+        composable(helium314.keyboard.settings.screens.WbRoutes.Other) {
+            helium314.keyboard.settings.screens.WboardOtherScreen(onBack = ::goBack,
+                onAdvanced = { navController.navigate(SettingsDestination.Advanced) },
+                onAllSettings = { navController.navigate(SettingsDestination.Settings) })
         }
         composable(SettingsDestination.About) {
             AboutScreen(onClickBack = ::goBack)
@@ -168,7 +194,7 @@ object SettingsDestination {
     const val Subtype = "subtype/"
     const val Layouts = "layouts"
     const val Dictionaries = "dictionaries"
-    const val MyDictionary = "my_dictionary"
+    const val MyDictionary = "my_dictionary" // = WbRoutes.MyDict
     val navTarget = MutableStateFlow(Settings)
 
     private val navScope = CoroutineScope(Dispatchers.Default)

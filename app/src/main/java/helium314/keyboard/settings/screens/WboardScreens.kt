@@ -1,0 +1,640 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Wboard: jednostavne postavke – pregled tipkovnice gore, postavke dolje.
+package helium314.keyboard.settings.screens
+
+import android.content.Intent
+import android.content.SharedPreferences
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.latin.BuildConfig
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.WboardLook
+import helium314.keyboard.latin.WboardPersonal
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.settings.dialogs.ColorPickerDialog
+import helium314.keyboard.settings.dialogs.ConfirmationDialog
+
+private val WB_BG = Color(0xFF17181B)
+private val WB_PANEL = Color(0xFF232428)
+private val WB_PANEL2 = Color(0xFF2A2B2F)
+private val WB_TEXT = Color(0xFFEDEDED)
+private val WB_MUTED = Color(0xFFA9AAAF)
+private val WB_LINE = Color(0xFF2C2D31)
+private val WB_ACC = Color(0xFFFF8A1F)
+private val WB_PREVIEW_BG = Color(0xFF0E0F11)
+
+object WbRoutes {
+    const val Home = "wb_home"
+    const val Look = "wb_look"
+    const val Combos = "wb_combos"
+    const val Lang = "wb_lang"
+    const val Correct = "wb_correct"
+    const val Touch = "wb_touch"
+    const val Other = "wb_other"
+    const val MyDict = "my_dictionary"
+}
+
+const val WB_UPDATE_URL = "https://github.com/egredzija58-web/Wboard/releases/latest/download/Wboard.apk"
+
+// ---------- stanje postavki ----------
+
+private class WbPrefs(val prefs: SharedPreferences, val tick: Int)
+
+@Composable
+private fun rememberWbPrefs(): WbPrefs {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.prefs() }
+    var tick by remember { mutableIntStateOf(0) }
+    DisposableEffect(prefs) {
+        val l = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> tick++ }
+        prefs.registerOnSharedPreferenceChangeListener(l)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(l) }
+    }
+    return WbPrefs(prefs, tick)
+}
+
+private fun SharedPreferences.wb(block: SharedPreferences.Editor.() -> Unit) {
+    edit { block() }
+    try { KeyboardSwitcher.getInstance().setThemeNeedsReload() } catch (e: Throwable) { }
+}
+
+// ---------- okvir ekrana ----------
+
+@Composable
+private fun WbFrame(
+    title: String?,
+    onBack: (() -> Unit)?,
+    sel: String = "",
+    words: List<String> = listOf("Bok", "Kako si", "Hvala"),
+    field: String = "Pregled: ovako izgleda tvoja tipkovnica",
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val p = rememberWbPrefs()
+    Column(Modifier.fillMaxSize().background(WB_BG).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Natrag", tint = WB_TEXT)
+                }
+                Text(title ?: "", color = WB_TEXT, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            } else {
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF2E2F33)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(18.dp, 12.dp).border(2.dp, WB_ACC, RoundedCornerShape(3.dp)))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("Wboard", color = WB_TEXT, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("Postavke", color = WB_MUTED, fontSize = 14.sp)
+                Spacer(Modifier.width(12.dp))
+            }
+        }
+        WbKeyboardPreview(p, sel, words, field)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            content = content
+        )
+    }
+}
+
+// ---------- pregled tipkovnice ----------
+
+@Composable
+private fun WbKeyboardPreview(p: WbPrefs, sel: String, words: List<String>, field: String) {
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val prefs = p.prefs
+    val theme = WboardLook.currentTheme(prefs)
+    val shapeId = WboardLook.shapeId(prefs)
+    val bare = shapeId == "samo"
+    val keyH: Dp = when (WboardLook.sizeId(prefs)) { "mala" -> 29.dp; "velika" -> 38.dp; else -> 33.dp }
+    val radius: Dp = when (shapeId) { "ravne" -> 1.5.dp; "okrugle" -> 20.dp; else -> 6.dp }
+    val combos = WboardLook.combos(prefs).toMap()
+    val bg = Color(theme.bg)
+    val keyC = Color(theme.key)
+    val specC = Color(theme.spec)
+    val textC = Color(theme.text)
+    val fs = when (WboardLook.sizeId(prefs)) { "mala" -> 13.sp; "velika" -> 16.sp; else -> 14.sp }
+
+    @Composable
+    fun RowScope.K(label: String, w: Float = 1f, spec: Boolean = false, enter: Boolean = false, small: Boolean = false, id: String = label) {
+        val shape: Shape = RoundedCornerShape(radius)
+        val fill = when { bare -> Color.Transparent; enter -> WB_ACC; spec -> specC; else -> keyC }
+        val col = if (enter) (if (bare) WB_ACC else Color(0xFF17181B)) else textC
+        val hold = combos[id]
+        var m = Modifier.weight(w).height(keyH).clip(shape).background(fill)
+        if (sel.isNotEmpty() && sel == id) m = m.border(2.dp, WB_ACC, shape)
+        Box(m, contentAlignment = Alignment.Center) {
+            Text(label, color = col, fontSize = if (small) 10.sp else fs, maxLines = 1, overflow = TextOverflow.Clip)
+            if (hold != null) {
+                Text(
+                    if (hold == "emoji") "☺" else hold.split(' ').first(),
+                    color = col.copy(alpha = 0.7f), fontSize = 7.sp,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 3.dp)
+                )
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().background(WB_PREVIEW_BG).padding(top = 10.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth(0.75f).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF26272B)).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) { Text(field, color = WB_MUTED, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier.fillMaxWidth(0.75f).clip(RoundedCornerShape(12.dp)).background(bg).padding(start = 3.dp, end = 3.dp, bottom = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+                words.forEachIndexed { i, w ->
+                    val mid = i == words.size / 2
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        if (mid && words.size == 3 && w.startsWith("["))
+                            Text(w, color = Color(0xFF17181B), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(WB_ACC).padding(horizontal = 8.dp, vertical = 2.dp))
+                        else
+                            Text(w, color = textC, fontSize = 12.sp, fontWeight = if (mid) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { "qwertzuiop".forEach { K(it.toString()) } }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { "asdfghjkl".forEach { K(it.toString()) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                K("⇧", 1.5f, spec = true); "yxcvbnm".forEach { K(it.toString()) }; K("⌫", 1.5f, spec = true)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                K("?123", 1.5f, spec = true, small = true); K(","); K("Hrvatski · English", 5f, small = true, id = " ")
+                K("."); K("↵", 1.5f, enter = true)
+            }
+        }
+    }
+}
+
+// ---------- gradivni elementi ----------
+
+@Composable
+private fun WbHead(text: String) {
+    Text(text, color = WB_ACC, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+}
+
+@Composable
+private fun WbNote(text: String) {
+    Text(text, color = WB_MUTED, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(vertical = 8.dp))
+}
+
+@Composable
+private fun WbToggle(p: WbPrefs, key: String, default: Boolean, label: String, sub: String? = null) {
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val on = p.prefs.getBoolean(key, default)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { p.prefs.wb { putBoolean(key, !on) } }.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = WB_TEXT, fontSize = 15.sp)
+            if (sub != null) Text(sub, color = WB_MUTED, fontSize = 12.5.sp, lineHeight = 17.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = on, onCheckedChange = { p.prefs.wb { putBoolean(key, it) } },
+            colors = SwitchDefaults.colors(checkedTrackColor = WB_ACC, checkedThumbColor = Color.White, uncheckedTrackColor = Color(0xFF3A3B40), uncheckedThumbColor = Color(0xFFBDBEC2), uncheckedBorderColor = Color.Transparent)
+        )
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(WB_LINE))
+}
+
+@Composable
+private fun WbPills(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit, icon: (@Composable (String) -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (id, label) ->
+            val on = id == selected
+            Row(
+                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(if (on) WB_ACC else WB_PANEL).clickable { onPick(id) },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (icon != null) { icon(id); Spacer(Modifier.width(6.dp)) }
+                Text(label, color = if (on) Color(0xFF17181B) else Color(0xFFDDDEE2), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WbChoice(label: String, sub: String?, options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, color = WB_TEXT, fontSize = 15.sp)
+        if (sub != null) Text(sub, color = WB_MUTED, fontSize = 12.5.sp)
+        WbPills(options, selected, onPick)
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(WB_LINE))
+}
+
+@Composable
+private fun WbLink(title: String, sub: String?, iconRes: Int? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (iconRes != null) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(WB_PANEL2), contentAlignment = Alignment.Center) {
+                Icon(painterResource(iconRes), contentDescription = null, tint = WB_ACC, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = WB_TEXT, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (sub != null) Text(sub, color = WB_MUTED, fontSize = 12.5.sp)
+        }
+        Text("›", color = Color(0xFF7D7E84), fontSize = 24.sp)
+    }
+}
+
+@Composable
+private fun WbButton(text: String, modifier: Modifier = Modifier, dashed: Boolean = false, onClick: () -> Unit) {
+    val m = modifier.height(50.dp).clip(RoundedCornerShape(14.dp))
+    Box(
+        (if (dashed) m.border(2.dp, Color(0xFF3A3B40), RoundedCornerShape(14.dp)) else m.background(WB_PANEL2)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (dashed) WB_ACC else WB_TEXT, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+private fun wbFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = WB_TEXT, unfocusedTextColor = WB_TEXT, focusedBorderColor = WB_ACC, unfocusedBorderColor = Color(0xFF3A3B40),
+    focusedLabelColor = WB_ACC, unfocusedLabelColor = WB_MUTED, cursorColor = WB_ACC
+)
+
+// ---------- 1. početni ekran ----------
+
+@Composable
+fun WboardHomeScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    WbFrame(title = null, onBack = null) {
+        WbLink("Izgled", "Boja, veličina i oblik tipki", R.drawable.ic_settings_appearance) { onNavigate(WbRoutes.Look) }
+        WbLink("Tipke s dvije funkcije", "Dodir za jedno, zadrži za drugo", R.drawable.ic_settings_layout) { onNavigate(WbRoutes.Combos) }
+        WbLink("Jezici i rječnici", "Hrvatski i engleski su ugrađeni", R.drawable.ic_settings_languages) { onNavigate(WbRoutes.Lang) }
+        WbLink("Ispravljanje teksta", "Prijedlozi, ispravci, pravopis", R.drawable.ic_settings_correction) { onNavigate(WbRoutes.Correct) }
+        WbLink("Moj rječnik", "Moje riječi i podaci, nude se prvi", R.drawable.ic_dictionary) { onNavigate(WbRoutes.MyDict) }
+        WbLink("Dodir i zvuk", "Vibracija, zvuk, prikaz slova", R.drawable.ic_settings_preferences) { onNavigate(WbRoutes.Touch) }
+        WbLink("Ažuriraj Wboard", "Instalirana verzija ${BuildConfig.VERSION_NAME}. Preuzmi najnoviju.", R.drawable.ic_settings_about) {
+            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, WB_UPDATE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+        }
+        WbLink("Ostalo", "Brojevi, međuspremnik, sigurnosna kopija", R.drawable.ic_settings_advanced) { onNavigate(WbRoutes.Other) }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ---------- 2. izgled ----------
+
+@Composable
+fun WboardLookScreen(onBack: () -> Unit) {
+    val p = rememberWbPrefs()
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val prefs = p.prefs
+    var picking by remember { mutableStateOf<String?>(null) }
+    WbFrame("Izgled", onBack) {
+        WbHead("Boja")
+        val themeId = WboardLook.themeId(prefs)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val all: List<Triple<String, String, WboardLook.Theme?>> = WboardLook.THEMES.map { Triple<String, String, WboardLook.Theme?>(it.id, it.name, it) } + Triple<String, String, WboardLook.Theme?>("svoja", "Svoja", null)
+            all.forEach { (id, name, th) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (th != null) Color(th.bg) else Color(prefs.getInt(WboardLook.PREF_CUSTOM_BG, WboardLook.DEFAULT_CUSTOM_BG)))
+                            .border(2.dp, if (themeId == id) WB_ACC else Color(0xFF3A3B40), RoundedCornerShape(14.dp))
+                            .clickable { prefs.wb { putString(WboardLook.PREF_THEME, id) } },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (th != null) Box(Modifier.size(24.dp, 20.dp).clip(RoundedCornerShape(5.dp)).background(Color(th.key)))
+                        else Box(Modifier.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.sweepGradient(
+                            listOf(Color(0xFFFF4D4D), Color(0xFFFFB84D), Color(0xFFF5F54D), Color(0xFF4DFF88), Color(0xFF4DC3FF), Color(0xFF9A4DFF), Color(0xFFFF4DC3), Color(0xFFFF4D4D)))))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(name, color = Color(0xFFC9CACE), fontSize = 11.5.sp, maxLines = 1)
+                }
+            }
+        }
+        if (themeId == "svoja") {
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1F2023)).padding(12.dp)) {
+                Text("Svoja boja: dodirni boju i odaberi točnu nijansu ili upiši kod", color = WB_MUTED, fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple(WboardLook.PREF_CUSTOM_BG, "Pozadina", WboardLook.DEFAULT_CUSTOM_BG),
+                        Triple(WboardLook.PREF_CUSTOM_KEY, "Tipke", WboardLook.DEFAULT_CUSTOM_KEY),
+                        Triple(WboardLook.PREF_CUSTOM_TEXT, "Slova", WboardLook.DEFAULT_CUSTOM_TEXT),
+                    ).forEach { (key, label, def) ->
+                        val c = prefs.getInt(key, def)
+                        Column(Modifier.weight(1f)) {
+                            Text(label, color = Color(0xFFC9CACE), fontSize = 12.sp)
+                            Spacer(Modifier.height(6.dp))
+                            Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(c))
+                                .border(2.dp, Color(0xFF3A3B40), RoundedCornerShape(10.dp)).clickable { picking = key })
+                            Spacer(Modifier.height(4.dp))
+                            Text("#%06X".format(c and 0xFFFFFF), color = WB_TEXT, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        }
+        WbHead("Veličina tipki")
+        WbPills(listOf("mala" to "Mala", "srednja" to "Srednja", "velika" to "Velika"), WboardLook.sizeId(prefs), { id -> prefs.wb { putString(WboardLook.PREF_SIZE, id) } })
+        WbHead("Oblik tipki")
+        val shapes = listOf("zaobljene" to "Zaobljene", "ravne" to "Ravne", "okrugle" to "Okrugle", "samo" to "Samo slova")
+        val shapeIcon: @Composable (String) -> Unit = { id ->
+            val r = when (id) { "ravne" -> 1.dp; "okrugle" -> 7.dp; else -> 4.dp }
+            Box(Modifier.size(18.dp, 14.dp).border(2.dp, if (id == "samo") WB_MUTED else Color(0xFF8C8D92), RoundedCornerShape(r)))
+        }
+        val cur = WboardLook.shapeId(prefs)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WbPills(shapes.take(2), cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
+            WbPills(shapes.drop(2), cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
+        }
+        WbNote("„Samo slova” prikazuje znakove bez okvira i pozadine tipki.")
+        Spacer(Modifier.height(16.dp))
+    }
+    val key = picking
+    if (key != null) {
+        val def = when (key) { WboardLook.PREF_CUSTOM_BG -> WboardLook.DEFAULT_CUSTOM_BG; WboardLook.PREF_CUSTOM_KEY -> WboardLook.DEFAULT_CUSTOM_KEY; else -> WboardLook.DEFAULT_CUSTOM_TEXT }
+        ColorPickerDialog(
+            onDismissRequest = { picking = null },
+            initialColor = prefs.getInt(key, def),
+            title = when (key) { WboardLook.PREF_CUSTOM_BG -> "Pozadina"; WboardLook.PREF_CUSTOM_KEY -> "Tipke"; else -> "Slova" },
+            showDefault = true,
+            onDefault = { prefs.wb { remove(key) }; picking = null },
+            onConfirmed = { c -> prefs.wb { putInt(key, c or 0xFF000000.toInt()) }; picking = null },
+        )
+    }
+}
+
+// ---------- 3. tipke s dvije funkcije ----------
+
+@Composable
+fun WboardCombosScreen(onBack: () -> Unit) {
+    val p = rememberWbPrefs()
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val prefs = p.prefs
+    val combos = WboardLook.combos(prefs)
+    var sel by remember { mutableStateOf(",") }
+    var editing by remember { mutableStateOf<Int?>(null) } // -1 = nova
+    WbFrame("Tipke s dvije funkcije", onBack, sel = sel, field = "Pregled: zadrži tipku za drugu funkciju") {
+        WbNote("Jedan dodir upiše prvi znak, a zadržavanje drugi. Dodirni kombinaciju da je vidiš u pregledu ili promijeniš.")
+        combos.forEachIndexed { i, (k, hold) ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 64.dp).clip(RoundedCornerShape(14.dp)).background(WB_PANEL)
+                    .border(2.dp, if (sel == k) WB_ACC else Color.Transparent, RoundedCornerShape(14.dp))
+                    .clickable { if (sel == k) editing = i else sel = k }.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3C3D41)), contentAlignment = Alignment.Center) {
+                    Text(k, color = Color(0xFFF1F1F1), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Dodir: ${keyName(k)}", color = WB_TEXT, fontSize = 15.sp)
+                    Text("Zadrži: ${WboardLook.holdLabel(hold)}", color = WB_MUTED, fontSize = 13.sp)
+                }
+                Text(if (sel == k) "Uredi" else "›", color = if (sel == k) WB_ACC else Color(0xFF7D7E84), fontSize = if (sel == k) 14.sp else 24.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        WbButton("+ Nova kombinacija", Modifier.fillMaxWidth(), dashed = true) { editing = -1 }
+        WbHead("Kako radi zadržavanje")
+        val lp = prefs.getInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, Defaults.PREF_KEY_LONGPRESS_TIMEOUT)
+        WbChoice("Trajanje zadržavanja", "Koliko dugo držiš tipku da dobiješ drugu funkciju",
+            listOf("200" to "Kratko", "300" to "Srednje", "450" to "Dugo"),
+            when { lp <= 230 -> "200"; lp >= 400 -> "450"; else -> "300" }) { v -> prefs.wb { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, v.toInt()) } }
+        WbToggle(p, Settings.PREF_SHOW_POPUP_HINTS, true, "Prikaži oznaku na tipki", "Mali znak u kutu tipke pokazuje što dobiješ zadržavanjem")
+        Spacer(Modifier.height(16.dp))
+    }
+    val idx = editing
+    if (idx != null) {
+        val orig = if (idx >= 0) combos.getOrNull(idx) else null
+        var keyText by remember(idx) { mutableStateOf(orig?.first ?: "") }
+        var isEmoji by remember(idx) { mutableStateOf(orig?.second == "emoji") }
+        var holdText by remember(idx) { mutableStateOf(if (orig == null || orig.second == "emoji") "" else orig.second) }
+        ConfirmationDialog(
+            onDismissRequest = { editing = null },
+            onConfirmed = {
+                val k = keyText.trim().take(1).lowercase()
+                val h = if (isEmoji) "emoji" else holdText.trim()
+                if (k.isNotEmpty() && h.isNotEmpty()) {
+                    val list = combos.toMutableList()
+                    if (orig != null) list.removeAt(idx)
+                    list.removeAll { it.first == k }
+                    list.add(if (orig != null) idx.coerceAtMost(list.size) else list.size, k to h)
+                    WboardLook.saveCombos(prefs, list)
+                    try { KeyboardSwitcher.getInstance().setThemeNeedsReload() } catch (e: Throwable) { }
+                    sel = k
+                }
+                editing = null
+            },
+            title = { Text(if (orig == null) "Nova kombinacija" else "Uredi kombinaciju") },
+            neutralButtonText = if (orig != null) "Obriši" else null,
+            onNeutral = {
+                val list = combos.toMutableList(); list.removeAt(idx); WboardLook.saveCombos(prefs, list)
+                try { KeyboardSwitcher.getInstance().setThemeNeedsReload() } catch (e: Throwable) { }
+                editing = null
+            },
+            confirmButtonText = "Spremi",
+            cancelButtonText = "Odustani",
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(keyText, { keyText = it.take(1) }, label = { Text("Tipka (npr. , . ili slovo)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text("Zadržavanje daje:")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WbSmallPill("Emotikoni", isEmoji) { isEmoji = true }
+                        WbSmallPill("Znakove", !isEmoji) { isEmoji = false }
+                    }
+                    if (!isEmoji)
+                        OutlinedTextField(holdText, { holdText = it }, label = { Text("Znakovi, odvojeni razmakom") },
+                            supportingText = { Text("Jedan znak = upiše se odmah. Više znakova = biraš iz izbornika.") },
+                            singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun WbSmallPill(text: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.height(40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) WB_ACC else Color(0xFF3A3B40)).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (on) Color(0xFF17181B) else Color.White, fontWeight = FontWeight.SemiBold) }
+}
+
+private fun keyName(k: String) = when (k) { "," -> "zarez"; "." -> "točka"; else -> k }
+
+// ---------- 4. jezici ----------
+
+@Composable
+fun WboardLangScreen(onBack: () -> Unit, onLanguages: () -> Unit, onDictionaries: () -> Unit) {
+    val p = rememberWbPrefs()
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    WbFrame("Jezici i rječnici", onBack, words = listOf("Bok", "Kako si", "Hello"), field = "Pregled: oba jezika odjednom") {
+        WbNote("Hrvatski i engleski rječnik ugrađeni su u aplikaciju. Za tipkanje na oba jezika bez prebacivanja, otvori hrvatski u popisu jezika i dodaj engleski kao dodatni jezik.")
+        WbLink("Jezici i rasporedi", "Dodaj jezik, QWERTZ ili QWERTY, višejezično tipkanje", R.drawable.ic_settings_languages, onLanguages)
+        WbLink("Rječnici", "Ugrađeni i dodatni rječnici", R.drawable.ic_dictionary, onDictionaries)
+        WbHead("Tipkanje")
+        val swipe = p.prefs.getString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, Defaults.PREF_SPACE_HORIZONTAL_SWIPE) ?: Defaults.PREF_SPACE_HORIZONTAL_SWIPE
+        WbChoice("Povlačenje po razmaku", null,
+            listOf("MOVE_CURSOR" to "Kursor", "SWITCH_LANGUAGE" to "Jezik", "NONE" to "Ništa"), swipe
+        ) { v -> p.prefs.wb { putString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, v) } }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ---------- 5. ispravljanje ----------
+
+@Composable
+fun WboardCorrectScreen(onBack: () -> Unit, onMore: () -> Unit) {
+    val p = rememberWbPrefs()
+    WbFrame("Ispravljanje teksta", onBack, words = listOf("their", "there", "they"), field = "Pregled: tipkam „thier”") {
+        WbHead("Prijedlozi")
+        WbToggle(p, Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS, "Prijedlozi ispravaka", "Traka iznad tipkovnice nudi ispravne riječi")
+        WbToggle(p, Settings.PREF_BIGRAM_PREDICTIONS, Defaults.PREF_BIGRAM_PREDICTIONS, "Predlaži sljedeću riječ")
+        WbToggle(p, Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS, "Uvijek prikaži prijedloge", "I u poljima koja ih inače isključe")
+        WbHead("Ispravljanje")
+        WbToggle(p, Settings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION, "Automatsko ispravljanje", "Ispravi riječ kad stisneš razmak")
+        WbToggle(p, Settings.PREF_AUTO_CAP, Defaults.PREF_AUTO_CAP, "Veliko slovo na početku rečenice")
+        WbToggle(p, Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, Defaults.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, "Dvostruki razmak upiše točku")
+        WbToggle(p, Settings.PREF_KEY_USE_PERSONALIZED_DICTS, Defaults.PREF_KEY_USE_PERSONALIZED_DICTS, "Pamti moje nove riječi")
+        Spacer(Modifier.height(8.dp))
+        WbLink("Više opcija ispravljanja", "Sve napredne postavke ispravljanja", null, onMore)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ---------- 6. moj rječnik ----------
+
+@Composable
+fun WboardMyDictScreen(onBack: () -> Unit) {
+    val p = rememberWbPrefs()
+    val prefs = p.prefs
+    WbFrame("Moj rječnik", onBack, words = listOf("Ma", "[iz mog rječnika]", "Mama"), field = "Pregled: utipkao sam „ma”") {
+        WbNote("Što ovdje upišeš nudi se prvo, u sredini trake s prijedlozima, čim utipkaš prva dva slova. Podaci ispod nude se i odmah u praznom polju za e-mail, adresu, ime ili telefon. Sve ostaje samo na mobitelu.")
+        WbHead("Moje riječi i fraze")
+        WbPrefField(prefs, WboardPersonal.PREF_WORDS, "Jedna riječ ili fraza po retku", KeyboardType.Text, singleLine = false)
+        WbHead("Moji podaci")
+        WbPrefField(prefs, WboardPersonal.PREF_EMAIL, "E-mail", KeyboardType.Email)
+        WbPrefField(prefs, WboardPersonal.PREF_EMAIL2, "Drugi e-mail", KeyboardType.Email)
+        WbPrefField(prefs, WboardPersonal.PREF_PHONE, "Telefon", KeyboardType.Phone)
+        WbPrefField(prefs, WboardPersonal.PREF_ADDRESS, "Adresa", KeyboardType.Text)
+        WbPrefField(prefs, WboardPersonal.PREF_NAME, "Ime i prezime", KeyboardType.Text)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun WbPrefField(prefs: SharedPreferences, key: String, label: String, type: KeyboardType, singleLine: Boolean = true) {
+    var value by remember { mutableStateOf(prefs.getString(key, "") ?: "") }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { value = it; prefs.edit { putString(key, it) } },
+        label = { Text(label) },
+        singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = type),
+        colors = wbFieldColors(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).then(if (singleLine) Modifier else Modifier.heightIn(min = 150.dp))
+    )
+}
+
+// ---------- 7. dodir i zvuk ----------
+
+@Composable
+fun WboardTouchScreen(onBack: () -> Unit) {
+    val p = rememberWbPrefs()
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val prefs = p.prefs
+    WbFrame("Dodir i zvuk", onBack) {
+        WbHead("Vibracija")
+        WbToggle(p, Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON, "Vibracija na dodir")
+        val vib = prefs.getInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, Defaults.PREF_VIBRATION_DURATION_SETTINGS)
+        WbChoice("Jačina vibracije", null, listOf("10" to "Slaba", "25" to "Srednja", "50" to "Jaka"),
+            when { vib in 1..15 -> "10"; vib >= 40 -> "50"; vib > 15 -> "25"; else -> "" }) { v -> prefs.wb { putInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, v.toInt()) } }
+        WbHead("Zvuk")
+        WbToggle(p, Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON, "Zvuk tipki")
+        val vol = prefs.getFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, Defaults.PREF_KEYPRESS_SOUND_VOLUME)
+        WbChoice("Glasnoća", null, listOf("0.2" to "Tiho", "0.5" to "Srednje", "1.0" to "Glasno"),
+            when { vol < 0f -> ""; vol <= 0.3f -> "0.2"; vol >= 0.8f -> "1.0"; else -> "0.5" }) { v -> prefs.wb { putFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, v.toFloat()) } }
+        WbHead("Prikaz")
+        WbToggle(p, Settings.PREF_POPUP_ON, Defaults.PREF_POPUP_ON, "Prikaži slovo iznad prsta", "Povećano slovo iskoči dok držiš tipku")
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ---------- 8. ostalo ----------
+
+@Composable
+fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings: () -> Unit) {
+    val p = rememberWbPrefs()
+    WbFrame("Ostalo", onBack) {
+        WbHead("Tipkovnica")
+        WbToggle(p, Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW, "Red s brojevima", "Brojevi stalno iznad slova")
+        WbHead("Međuspremnik")
+        WbToggle(p, Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY, "Povijest međuspremnika", "Pamti zadnje kopirane tekstove")
+        WbHead("Sigurnosna kopija i napredno")
+        WbLink("Sigurnosna kopija", "Spremi ili vrati postavke i naučene riječi (u Naprednim postavkama)", R.drawable.ic_settings_advanced, onAdvanced)
+        WbLink("Sve postavke", "Potpune postavke, uključujući rad jednom rukom i podijeljenu tipkovnicu", R.drawable.ic_settings_preferences, onAllSettings)
+        Spacer(Modifier.height(16.dp))
+    }
+}

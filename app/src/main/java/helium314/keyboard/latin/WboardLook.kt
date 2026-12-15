@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Wboard: izgled tipkovnice (tema, svoja boja, veličina, oblik) i tipke s dvije funkcije.
+package helium314.keyboard.latin
+
+import android.content.SharedPreferences
+import android.content.res.Resources
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import androidx.core.graphics.ColorUtils
+
+object WboardLook {
+    const val PREF_THEME = "wb_theme"
+    const val PREF_CUSTOM_BG = "wb_custom_bg"
+    const val PREF_CUSTOM_KEY = "wb_custom_key"
+    const val PREF_CUSTOM_TEXT = "wb_custom_text"
+    const val PREF_SIZE = "wb_size"
+    const val PREF_SHAPE = "wb_shape"
+    const val PREF_COMBOS = "wb_combos"
+
+    const val ACCENT = 0xFFFF8A1F.toInt()
+
+    class Theme(val id: String, val name: String, val bg: Int, val key: Int, val spec: Int, val text: Int)
+
+    val THEMES = listOf(
+        Theme("tamna", "Tamna", 0xFF202124.toInt(), 0xFF3C3D41.toInt(), 0xFF2B2C30.toInt(), 0xFFF1F1F1.toInt()),
+        Theme("svijetla", "Svijetla", 0xFFE3E5E8.toInt(), 0xFFFFFFFF.toInt(), 0xFFC6C9CE.toInt(), 0xFF1F1F1F.toInt()),
+        Theme("topla", "Topla", 0xFF2A1E16.toInt(), 0xFF4A3222.toInt(), 0xFF382619.toInt(), 0xFFFFE9D6.toInt()),
+        Theme("plava", "Plava", 0xFF0F1E33.toInt(), 0xFF1F3B60.toInt(), 0xFF16304F.toInt(), 0xFFE6F0FF.toInt()),
+        Theme("zelena", "Zelena", 0xFF13261C.toInt(), 0xFF244B36.toInt(), 0xFF1B3A2A.toInt(), 0xFFE3F5EA.toInt()),
+    )
+    const val DEFAULT_CUSTOM_BG = 0xFF1C2430.toInt()
+    const val DEFAULT_CUSTOM_KEY = 0xFFFF8A1F.toInt()
+    const val DEFAULT_CUSTOM_TEXT = 0xFF17181B.toInt()
+
+    fun themeId(prefs: SharedPreferences) = prefs.getString(PREF_THEME, "tamna") ?: "tamna"
+
+    fun currentTheme(prefs: SharedPreferences): Theme {
+        val id = themeId(prefs)
+        if (id == "svoja") {
+            val bg = prefs.getInt(PREF_CUSTOM_BG, DEFAULT_CUSTOM_BG)
+            val key = prefs.getInt(PREF_CUSTOM_KEY, DEFAULT_CUSTOM_KEY)
+            return Theme("svoja", "Svoja", bg, key, ColorUtils.blendARGB(bg, key, 0.55f), prefs.getInt(PREF_CUSTOM_TEXT, DEFAULT_CUSTOM_TEXT))
+        }
+        return THEMES.firstOrNull { it.id == id } ?: THEMES[0]
+    }
+
+    // veličina: mala / srednja / velika
+    fun sizeId(prefs: SharedPreferences) = prefs.getString(PREF_SIZE, "srednja") ?: "srednja"
+    fun heightFactor(prefs: SharedPreferences) = when (sizeId(prefs)) { "mala" -> 0.88f; "velika" -> 1.14f; else -> 1f }
+
+    // oblik: zaobljene / ravne / okrugle / samo (samo slova, bez okvira)
+    fun shapeId(prefs: SharedPreferences) = prefs.getString(PREF_SHAPE, "zaobljene") ?: "zaobljene"
+    fun hasBorders(prefs: SharedPreferences) = shapeId(prefs) != "samo"
+    fun radiusDp(shape: String) = when (shape) { "ravne" -> 2f; "okrugle" -> 40f; "samo" -> -1f; else -> 8f }
+
+    @Volatile var currentRadiusDp: Float = 8f
+
+    /** Pozadina tipke u odabranom obliku (boju dodaje Colors kroz filter). */
+    fun keyDrawable(): Drawable? {
+        val r = currentRadiusDp
+        if (r < 0) return null
+        val d = Resources.getSystem().displayMetrics.density
+        val shape = GradientDrawable().apply {
+            cornerRadius = r * d
+            setColor(Color.WHITE)
+        }
+        val h = (2.5f * d).toInt()
+        val v = (4f * d).toInt()
+        return InsetDrawable(shape, h, v, h, v)
+    }
+
+    // ---- tipke s dvije funkcije ----
+    /** tipka -> što daje zadržavanje. "emoji" = emotikoni, inače znakovi odvojeni razmakom. */
+    fun combos(prefs: SharedPreferences): List<Pair<String, String>> {
+        val raw = prefs.getString(PREF_COMBOS, null) ?: ",\temoji\n.\t! ? … ;"
+        return raw.lines().mapNotNull { l ->
+            val p = l.split('\t')
+            if (p.size == 2 && p[0].isNotEmpty() && p[1].isNotBlank()) p[0] to p[1].trim() else null
+        }
+    }
+
+    fun saveCombos(prefs: SharedPreferences, list: List<Pair<String, String>>) {
+        prefs.edit().putString(PREF_COMBOS, list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
+    }
+
+    @Volatile private var comboMap: Map<String, String> = mapOf("," to "emoji", "." to "! ? … ;")
+
+    fun load(prefs: SharedPreferences) {
+        comboMap = combos(prefs).toMap()
+        currentRadiusDp = radiusDp(shapeId(prefs))
+    }
+
+    fun holdLabel(hold: String) = if (hold == "emoji") "emotikoni" else hold
+
+    /** Popup tipke za zadržavanje, ili null ako tipka nema kombinaciju. */
+    @JvmStatic
+    fun popupFor(keyId: String): List<String>? {
+        val hold = comboMap[keyId] ?: return null
+        if (hold == "emoji") return listOf("!noPanelAutoPopupKey!", "!icon/emoji_normal_key|!code/key_emoji")
+        fun esc(t: String): String {
+            var r = t.replace("\\", "\\\\").replace("|", "\\|").replace(",", "\\,").replace("%", "\\%")
+            if (r.length > 1 && r.startsWith("!")) r = "\\" + r
+            return r
+        }
+        val parts = hold.split(' ').filter { it.isNotEmpty() }.map { esc(it) }
+        if (parts.isEmpty()) return null
+        return if (parts.size == 1) listOf("!noPanelAutoPopupKey!", parts[0]) else parts
+    }
+}

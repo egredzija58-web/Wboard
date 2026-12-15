@@ -65,6 +65,15 @@ interface Colors {
 
     /** returns a colored drawable selected from [attr], which must contain using R.styleable.KeyboardView_* */
     fun selectAndColorDrawable(attr: TypedArray, color: ColorType): Drawable {
+        // Wboard: oblik tipki (zaobljene, ravne, okrugle)
+        if (hasKeyBorders && (color == KEY_BACKGROUND || color == FUNCTIONAL_KEY_BACKGROUND
+                    || color == SPACE_BAR_BACKGROUND || color == ACTION_KEY_BACKGROUND)) {
+            val wb = helium314.keyboard.latin.WboardLook.keyDrawable()
+            if (wb != null) {
+                setColor(wb, color)
+                return wb
+            }
+        }
         val drawable = when (color) {
             KEY_BACKGROUND, MORE_SUGGESTIONS_WORD_BACKGROUND, ACTION_KEY_POPUP_KEYS_BACKGROUND, POPUP_KEYS_BACKGROUND ->
                 attr.getDrawable(R.styleable.KeyboardView_keyBackground)

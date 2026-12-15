@@ -355,7 +355,16 @@ sealed interface KeyData : AbstractKeyData {
             newLabel = KeyLabel.keyLabelToActualLabel(label, params)
         }
         var newLabelFlags = labelFlags or additionalLabelFlags or getAdditionalLabelFlags(params)
-        val newPopupKeys = popup.merge(getAdditionalPopupKeys(params))
+        val mergedPopupKeys = popup.merge(getAdditionalPopupKeys(params))
+        // Wboard: tipke s dvije funkcije – zadržavanje daje ono što je korisnik odabrao
+        val wbId = when {
+            groupId == GROUP_COMMA || label == KeyLabel.COMMA -> ","
+            groupId == GROUP_PERIOD || label == KeyLabel.PERIOD -> "."
+            newLabel.length == 1 && newLabel[0].isLetter() -> newLabel.lowercase()
+            else -> null
+        }
+        val wbPopup = if (wbId != null && params.mId.element.isAlphabet) helium314.keyboard.latin.WboardLook.popupFor(wbId) else null
+        val newPopupKeys = if (wbPopup != null) SimplePopups(wbPopup) else mergedPopupKeys
 
         val background = when (type) {
             KeyType.CHARACTER, KeyType.NUMERIC -> Key.BACKGROUND_TYPE_NORMAL
