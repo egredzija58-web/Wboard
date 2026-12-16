@@ -40,6 +40,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +74,8 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
+import helium314.keyboard.settings.WboardUpdater
+import kotlinx.coroutines.launch
 
 private val WB_BG = Color(0xFF17181B)
 private val WB_PANEL = Color(0xFF232428)
@@ -337,7 +341,8 @@ private fun wbFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 fun WboardHomeScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
-    val ctx = LocalContext.current
+    var showUpdate by remember { mutableStateOf(false) }
+    if (showUpdate) WbUpdateDialog { showUpdate = false }
     WbFrame(title = null, onBack = null) {
         WbLink("Izgled", "Boja, veličina i oblik tipki", R.drawable.ic_settings_appearance) { onNavigate(WbRoutes.Look) }
         WbLink("Tipke s dvije funkcije", "Dodir za jedno, zadrži za drugo", R.drawable.ic_settings_layout) { onNavigate(WbRoutes.Combos) }
@@ -345,8 +350,8 @@ fun WboardHomeScreen(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         WbLink("Ispravljanje teksta", "Prijedlozi, ispravci, pravopis", R.drawable.ic_settings_correction) { onNavigate(WbRoutes.Correct) }
         WbLink("Moj rječnik", "Moje riječi i podaci, nude se prvi", R.drawable.ic_dictionary) { onNavigate(WbRoutes.MyDict) }
         WbLink("Dodir i zvuk", "Vibracija, zvuk, prikaz slova", R.drawable.ic_settings_preferences) { onNavigate(WbRoutes.Touch) }
-        WbLink("Ažuriraj Wboard", "Instalirana verzija ${BuildConfig.VERSION_NAME}. Preuzmi najnoviju.", R.drawable.ic_settings_about) {
-            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, WB_UPDATE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+        WbLink("Ažuriraj Wboard", "Instalirana verzija ${BuildConfig.VERSION_NAME}. Provjeri i instaliraj novu.", R.drawable.ic_settings_about) {
+            showUpdate = true
         }
         WbLink("Ostalo", "Brojevi, međuspremnik, sigurnosna kopija", R.drawable.ic_settings_advanced) { onNavigate(WbRoutes.Other) }
         Spacer(Modifier.height(16.dp))
@@ -664,4 +669,69 @@ fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings:
         WbLink("Sve postavke", "Potpune postavke, uključujući rad jednom rukom i podijeljenu tipkovnicu", R.drawable.ic_settings_preferences, onAllSettings)
         Spacer(Modifier.height(16.dp))
     }
+}
+
+// ---------- ažuriranje ----------
+
+@Composable
+private fun WbUpdateDialog(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf("Provjeravam ima li nova verzija…") }
+    var tag by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var busy by remember { mutableStateOf(true) }
+    var apk by remember { mutableStateOf<java.io.File?>(null) }
+    LaunchedEffect(Unit) {
+        try {
+            val t = WboardUpdater.latestTag()
+            val have = WboardUpdater.installedNumber()
+            if (t == null) status = "Ne mogu provjeriti. Provjeri vezu s internetom."
+            else if (WboardUpdater.number(t) <= have) status = "Imaš najnoviju verziju (${BuildConfig.VERSION_NAME})."
+            else { tag = t; status = "Dostupna je nova verzija ${t.removePrefix("v")}. Instalirana je ${BuildConfig.VERSION_NAME}." }
+        } catch (e: Exception) { status = "Ne mogu provjeriti: ${e.message ?: "nema veze"}" }
+        busy = false
+    }
+    fun installNow(file: java.io.File) {
+        if (!WboardUpdater.canInstall(ctx)) {
+            status = "Dopusti Wboardu instaliranje aplikacija (otvaram postavke), pa se vrati i dodirni Instaliraj."
+            WboardUpdater.openInstallPermission(ctx)
+            return
+        }
+        if (!WboardUpdater.sameSignature(ctx, file)) {
+            status = "Nova verzija je potpisana drugim ključem pa se ne može instalirati preko ove. Deinstaliraj staru i instaliraj novu, ili spremi stalni ključ na GitHub."
+            return
+        }
+        WboardUpdater.install(ctx, file)
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!busy) onClose() },
+        title = { Text("Ažuriraj Wboard") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(status)
+                val pr = progress
+                if (pr != null) androidx.compose.material3.LinearProgressIndicator(progress = { pr }, modifier = Modifier.fillMaxWidth(), color = WB_ACC)
+            }
+        },
+        confirmButton = {
+            val t = tag
+            val file = apk
+            if (file != null) {
+                androidx.compose.material3.TextButton(onClick = { installNow(file) }) { Text("Instaliraj") }
+            } else if (t != null && !busy) {
+                androidx.compose.material3.TextButton(onClick = {
+                    busy = true; progress = 0f; status = "Preuzimam…"
+                    scope.launch {
+                        try {
+                            val f = WboardUpdater.download(ctx, t) { v -> progress = v }
+                            apk = f; busy = false; status = "Preuzeto. Pokrećem instalaciju…"
+                            installNow(f)
+                        } catch (e: Exception) { busy = false; progress = null; status = "Preuzimanje nije uspjelo: ${e.message ?: ""}" }
+                    }
+                }) { Text("Preuzmi i instaliraj") }
+            }
+        },
+        dismissButton = { if (!busy) androidx.compose.material3.TextButton(onClick = onClose) { Text("Zatvori") } }
+    )
 }
