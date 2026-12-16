@@ -108,8 +108,8 @@ fun SettingsNavHost(
         }
         composable(helium314.keyboard.settings.screens.WbRoutes.Other) {
             helium314.keyboard.settings.screens.WboardOtherScreen(onBack = ::goBack,
-                onAdvanced = { navController.navigate(SettingsDestination.Advanced) },
-                onAllSettings = { navController.navigate(SettingsDestination.Settings) })
+                onAdvanced = { navController.navigate(SettingsDestination.Layouts) },
+                onAllSettings = { navController.navigate(SettingsDestination.About) })
         }
         composable(SettingsDestination.About) {
             AboutScreen(onClickBack = ::goBack)

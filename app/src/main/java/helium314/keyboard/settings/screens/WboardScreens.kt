@@ -75,6 +75,7 @@ import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.WboardUpdater
+import helium314.keyboard.settings.SettingsWithoutKey
 import kotlinx.coroutines.launch
 
 private val WB_BG = Color(0xFF17181B)
@@ -468,6 +469,7 @@ fun WboardLookScreen(onBack: () -> Unit) {
         WbHead("Znakovi na tipkama")
         WbToggle(p, Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS, "Sitni znakovi kraj slova", "Mali znakovi (npr. @ # %) koje dobiješ zadržavanjem tipke")
         WbToggle(p, Settings.PREF_SHOW_POPUP_HINTS, Defaults.PREF_SHOW_POPUP_HINTS, "Točkice ispod tipki", "Tri točkice (…) na tipkama koje imaju više dodatnih znakova")
+        WbExtraOptions(WbExtra.look)
         Spacer(Modifier.height(16.dp))
     }
     val key = picking
@@ -522,6 +524,7 @@ fun WboardCombosScreen(onBack: () -> Unit) {
             listOf("200" to "Kratko", "300" to "Srednje", "450" to "Dugo"),
             when { lp <= 230 -> "200"; lp >= 400 -> "450"; else -> "300" }) { v -> prefs.wb { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, v.toInt()) } }
         WbNote("Tipka s dvije funkcije uvijek ima mali znak ili ikonu druge funkcije u kutu, pa se vidi da ima dvije funkcije.")
+        WbExtraOptions(WbExtra.combos)
         Spacer(Modifier.height(16.dp))
     }
     val idx = editing
@@ -602,6 +605,7 @@ fun WboardLangScreen(onBack: () -> Unit, onLanguages: () -> Unit, onDictionaries
             listOf("isklj" to "Isključeno", "mala" to "Malo", "srednja" to "Srednje", "velika" to "Veliko"),
             p.prefs.getString(WboardLook.PREF_ZOOM, "srednja") ?: "srednja"
         ) { v -> p.prefs.wb { putString(WboardLook.PREF_ZOOM, v) } }
+        WbExtraOptions(WbExtra.lang)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -621,8 +625,7 @@ fun WboardCorrectScreen(onBack: () -> Unit, onMore: () -> Unit) {
         WbToggle(p, Settings.PREF_AUTO_CAP, Defaults.PREF_AUTO_CAP, "Veliko slovo na početku rečenice")
         WbToggle(p, Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, Defaults.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, "Dvostruki razmak upiše točku")
         WbToggle(p, Settings.PREF_KEY_USE_PERSONALIZED_DICTS, Defaults.PREF_KEY_USE_PERSONALIZED_DICTS, "Pamti moje nove riječi")
-        Spacer(Modifier.height(8.dp))
-        WbLink("Više opcija ispravljanja", "Sve napredne postavke ispravljanja", null, onMore)
+        WbExtraOptions(WbExtra.correct)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -718,6 +721,7 @@ fun WboardTouchScreen(onBack: () -> Unit) {
             when { vol < 0f -> ""; vol <= 0.3f -> "0.2"; vol >= 0.8f -> "1.0"; else -> "0.5" }) { v -> prefs.wb { putFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, v.toFloat()) } }
         WbHead("Prikaz")
         WbToggle(p, Settings.PREF_POPUP_ON, Defaults.PREF_POPUP_ON, "Prikaži slovo iznad prsta", "Povećano slovo iskoči dok držiš tipku")
+        WbExtraOptions(WbExtra.touch)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -735,9 +739,10 @@ fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings:
         WbProfiles(p)
         WbHead("Međuspremnik")
         WbToggle(p, Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY, "Povijest međuspremnika", "Pamti zadnje kopirane tekstove")
-        WbHead("Sigurnosna kopija i napredno")
-        WbLink("Sigurnosna kopija", "Spremi ili vrati postavke i naučene riječi (u Naprednim postavkama)", R.drawable.ic_settings_advanced, onAdvanced)
-        WbLink("Napredne postavke", "Sve ostalo što nije u Wboardovim ekranima: rad jednom rukom, podijeljena tipkovnica, fontovi, rasporedi…", R.drawable.ic_settings_preferences, onAllSettings)
+        WbHead("Više")
+        WbLink("Rasporedi tipkovnice", "Vlastiti rasporedi slova, simbola i brojeva", R.drawable.ic_settings_layout, onAdvanced)
+        WbLink("O aplikaciji", "Verzija, licenca i zasluge", R.drawable.ic_settings_about, onAllSettings)
+        WbExtraOptions(WbExtra.other)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -854,5 +859,94 @@ private fun WbProfiles(p: WbPrefs) {
             confirmButtonText = "Učitaj",
             cancelButtonText = "Odustani",
         )
+    }
+}
+
+// ---------- dodatne opcije (bivše HeliBoard postavke) ----------
+
+private object WbExtra {
+    val look = listOf<Any?>(
+        "Tipke i znakovi",
+        Settings.PREF_ICON_STYLE, Settings.PREF_ACCENT_SHIFTED_ICON, Settings.PREF_CUSTOM_ICON_NAMES,
+        Settings.PREF_SPACE_BAR_TEXT, Settings.PREF_LANGUAGE_SWITCH_KEY, Settings.PREF_SHOW_DPAD_KEY,
+        Settings.PREF_LOCALIZED_NUMBER_ROW, Settings.PREF_SHOW_NUMBER_ROW_HINTS, Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS,
+        "Razmaci i veličine",
+        Settings.PREF_KEY_GAP_SCALE_PREFIX, Settings.PREF_BOTTOM_ROW_SCALE_PREFIX,
+        Settings.PREF_BOTTOM_PADDING_SCALE_PREFIX, Settings.PREF_SIDE_PADDING_SCALE_PREFIX,
+        Settings.PREF_ENABLE_SPLIT_KEYBOARD, Settings.PREF_SPLIT_SPACER_SCALE_PREFIX,
+        "Pozadina i fontovi",
+        Settings.PREF_NAVBAR_COLOR, SettingsWithoutKey.BACKGROUND_IMAGE, SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE,
+        SettingsWithoutKey.CUSTOM_FONT, Settings.PREF_FONT_SCALE, Settings.PREF_HINT_FONT_SCALE,
+        SettingsWithoutKey.CUSTOM_EMOJI_FONT, Settings.PREF_EMOJI_FONT_SCALE, Settings.PREF_EMOJI_KEY_FIT, Settings.PREF_EMOJI_SKIN_TONE,
+        "Traka s alatima",
+        Settings.PREF_TOOLBAR_KEYS, Settings.PREF_PINNED_TOOLBAR_KEYS, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS,
+        Settings.PREF_TOOLBAR_CUSTOM_KEY_CODES, Settings.PREF_QUICK_PIN_TOOLBAR_KEYS, Settings.PREF_AUTO_SHOW_TOOLBAR,
+        Settings.PREF_AUTO_HIDE_TOOLBAR, Settings.PREF_TOOLBAR_SWIPE_DOWN_TO_HIDE, Settings.PREF_TOOLBAR_HIDING_GLOBAL,
+        Settings.PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD, Settings.PREF_VARIABLE_TOOLBAR_DIRECTION,
+    )
+    val combos = listOf<Any?>(
+        Settings.PREF_POPUP_KEYS_ORDER, Settings.PREF_POPUP_KEYS_HINT_ORDER, Settings.PREF_MORE_POPUP_KEYS,
+        Settings.PREF_SHOW_TLD_POPUP_KEYS, Settings.PREF_REMOVE_REDUNDANT_POPUPS, Settings.PREF_CUSTOM_CURRENCY_KEY,
+        Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD,
+    )
+    val lang = listOf<Any?>(
+        "Jezici",
+        Settings.PREF_SAVE_SUBTYPE_PER_APP, Settings.PREF_SPACE_TO_CHANGE_LANG, Settings.PREF_LANGUAGE_SWIPE_DISTANCE,
+        "Klizanje",
+        Settings.PREF_SPACE_VERTICAL_SWIPE, Settings.PREF_DELETE_SWIPE, Settings.PREF_TOUCHPAD_SENSITIVITY, Settings.PREF_TOUCHPAD_EDGE_SCROLL,
+        "Tipkanje klizanjem (gesture)",
+        Settings.PREF_GESTURE_INPUT, Settings.PREF_GESTURE_PREVIEW_TRAIL, Settings.PREF_GESTURE_FLOATING_PREVIEW_TEXT,
+        Settings.PREF_GESTURE_FLOATING_PREVIEW_DYNAMIC, Settings.PREF_GESTURE_SPACE_AWARE, Settings.PREF_GESTURE_FAST_TYPING_COOLDOWN,
+        Settings.PREF_GESTURE_TRAIL_FADEOUT_DURATION, SettingsWithoutKey.LOAD_GESTURE_LIB,
+    )
+    val correct = listOf<Any?>(
+        "Ispravljanje",
+        SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY, Settings.PREF_BLOCK_POTENTIALLY_OFFENSIVE, Settings.PREF_MORE_AUTO_CORRECTION,
+        Settings.PREF_AUTOCORRECT_SHORTCUTS, Settings.PREF_AUTOCORRECT_CAPITALIZED_SUGGESTION, Settings.PREF_AUTO_CORRECT_CONFIDENCE,
+        Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT,
+        "Razmak",
+        Settings.PREF_AUTOSPACE_AFTER_PUNCTUATION, Settings.PREF_AUTOSPACE_AFTER_SUGGESTION, Settings.PREF_AUTOSPACE_BEFORE_GESTURE_TYPING,
+        Settings.PREF_AUTOSPACE_AFTER_GESTURE_TYPING, Settings.PREF_SHIFT_REMOVES_AUTOSPACE,
+        "Prijedlozi",
+        Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT, Settings.PREF_CENTER_SUGGESTION_TEXT_TO_ENTER,
+        Settings.PREF_SUGGEST_EMOJIS, Settings.PREF_INLINE_EMOJI_SEARCH, Settings.PREF_SUGGEST_PUNCTUATION, Settings.PREF_PUNCTUATION_SUGGESTIONS,
+        Settings.PREF_SUGGEST_CLIPBOARD_CONTENT, Settings.PREF_USE_CONTACTS, Settings.PREF_USE_APPS,
+        Settings.PREF_ADD_TO_PERSONAL_DICTIONARY, Settings.PREF_SPELLCHECK_SUGGEST, Settings.PREF_URL_DETECTION,
+    )
+    val touch = listOf<Any?>(
+        Settings.PREF_VIBRATE_IN_DND_MODE, Settings.PREF_SHOW_EMOJI_DESCRIPTIONS,
+    )
+    val other = listOf<Any?>(
+        "Međuspremnik",
+        Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME, Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST,
+        Settings.PREF_CLIPBOARD_USE_FILES, Settings.PREF_CLIPBOARD_FILES_SIZE_LIMIT,
+        "Nakon simbola, emotikona i brojeva",
+        Settings.PREF_ABC_AFTER_SYMBOL_SPACE, Settings.PREF_ABC_AFTER_NUMPAD_SPACE, Settings.PREF_ABC_AFTER_EMOJI, Settings.PREF_ABC_AFTER_CLIP,
+        "Ostalo",
+        Settings.PREF_ALWAYS_INCOGNITO_MODE, Settings.PREF_TIMESTAMP_FORMAT, Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY,
+        Settings.PREF_ENABLE_HARDWARE_KEYBOARD, Settings.PREF_SHOW_SETUP_WIZARD_ICON, Settings.PREF_EMOJI_MAX_SDK,
+        SettingsWithoutKey.BACKUP_RESTORE,
+    )
+}
+
+@Composable
+private fun WbExtraOptions(items: List<Any?>) {
+    var open by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(12.dp))
+    Row(
+        Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(WB_PANEL2).clickable { open = !open }.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Dodatne opcije", color = WB_TEXT, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(if (open) "▴" else "▾", color = WB_ACC, fontSize = 18.sp)
+    }
+    if (open) {
+        val container = try { helium314.keyboard.settings.SettingsActivity.settingsContainer } catch (e: Throwable) { null }
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            items.forEach { item ->
+                if (item is String && container?.get(item) == null) WbHead(item)
+                else if (item != null) container?.get(item)?.Preference()
+            }
+        }
     }
 }

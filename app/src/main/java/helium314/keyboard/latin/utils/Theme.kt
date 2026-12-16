@@ -18,18 +18,30 @@ import helium314.keyboard.latin.R
 @Composable
 fun Theme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val material3 = Typography()
-    val colorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (dark) dynamicDarkColorScheme(LocalContext.current)
-        else dynamicLightColorScheme(LocalContext.current)
-    } else {
-        // todo (later): more colors
-        if (dark) darkColorScheme(
-            primary = colorResource(R.color.accent),
-        )
-        else lightColorScheme(
-            primary = colorResource(R.color.accent)
-        )
-    }
+    // Wboard: postavke uvijek u Wboardovim bojama (tamno, narančasti naglasak)
+    val colorScheme = darkColorScheme(
+        primary = androidx.compose.ui.graphics.Color(0xFFFF8A1F),
+        onPrimary = androidx.compose.ui.graphics.Color(0xFF17181B),
+        primaryContainer = androidx.compose.ui.graphics.Color(0xFF4A3222),
+        onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFFFE9D6),
+        secondary = androidx.compose.ui.graphics.Color(0xFFFF8A1F),
+        onSecondary = androidx.compose.ui.graphics.Color(0xFF17181B),
+        secondaryContainer = androidx.compose.ui.graphics.Color(0xFF3A3B40),
+        onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFEDEDED),
+        tertiary = androidx.compose.ui.graphics.Color(0xFFFFA552),
+        background = androidx.compose.ui.graphics.Color(0xFF17181B),
+        onBackground = androidx.compose.ui.graphics.Color(0xFFEDEDED),
+        surface = androidx.compose.ui.graphics.Color(0xFF17181B),
+        onSurface = androidx.compose.ui.graphics.Color(0xFFEDEDED),
+        surfaceVariant = androidx.compose.ui.graphics.Color(0xFF232428),
+        onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFA9AAAF),
+        surfaceContainer = androidx.compose.ui.graphics.Color(0xFF1F2023),
+        surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF232428),
+        surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFF2A2B2F),
+        surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF1B1C1F),
+        outline = androidx.compose.ui.graphics.Color(0xFF3A3B40),
+        outlineVariant = androidx.compose.ui.graphics.Color(0xFF2C2D31),
+    )
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography(
