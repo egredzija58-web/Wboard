@@ -459,6 +459,8 @@ fun WboardLookScreen(onBack: () -> Unit) {
         WbToggle(p, Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW, "Red s brojevima", "Brojevi 1–0 stalno iznad slova")
         WbToggle(p, Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY, "Tipka za emotikone", "Posebna tipka pokraj razmaka")
         WbToggle(p, Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY, "Tipka za promjenu jezika")
+        WbToggle(p, WboardLook.PREF_URL_KEYS, false, "Kosa crta u adresama, @ u e-mail poljima",
+            "Isključeno: tipka pokraj ?123 je uvijek zarez. Uključeno: u web adresi postaje /, a u e-mail polju @")
         val tb = p.prefs.getString(Settings.PREF_TOOLBAR_MODE, Defaults.PREF_TOOLBAR_MODE) ?: Defaults.PREF_TOOLBAR_MODE
         WbChoice("Traka iznad tipkovnice", null,
             listOf("EXPANDABLE" to "Prijedlozi i alati", "SUGGESTION_STRIP" to "Samo prijedlozi", "TOOLBAR_KEYS" to "Samo alati", "HIDDEN" to "Skrivena"), tb
@@ -596,6 +598,10 @@ fun WboardLangScreen(onBack: () -> Unit, onLanguages: () -> Unit, onDictionaries
         WbChoice("Povlačenje po razmaku", null,
             listOf("MOVE_CURSOR" to "Kursor", "SWITCH_LANGUAGE" to "Jezik", "NONE" to "Ništa"), swipe
         ) { v -> p.prefs.wb { putString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, v) } }
+        WbChoice("Povećalo pri pomicanju kursora", "Dok kliziš po razmaku, iznad tipkovnice se prikazuje uvećan tekst oko kursora",
+            listOf("isklj" to "Isključeno", "mala" to "Malo", "srednja" to "Srednje", "velika" to "Veliko"),
+            p.prefs.getString(WboardLook.PREF_ZOOM, "srednja") ?: "srednja"
+        ) { v -> p.prefs.wb { putString(WboardLook.PREF_ZOOM, v) } }
         Spacer(Modifier.height(16.dp))
     }
 }

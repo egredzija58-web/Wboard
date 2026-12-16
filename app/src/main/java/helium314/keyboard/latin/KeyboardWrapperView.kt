@@ -163,4 +163,45 @@ class KeyboardWrapperView @JvmOverloads constructor(
         switchOneHandedModeBtn.setLayout((keyboardView.measuredHeight * 0.5f).toInt())
         resizeOneHandedModeBtn.setLayout((keyboardView.measuredHeight * 0.8f).toInt())
     }
+
+    // ---- Wboard: povećalo kod pomicanja kursora po razmaku ----
+    private var wbZoomView: android.widget.TextView? = null
+
+    fun showWbZoom(before: String, after: String, n: Int, size: String) {
+        val tv = wbZoomView ?: android.widget.TextView(context).also { v ->
+            val d = resources.displayMetrics.density
+            v.typeface = android.graphics.Typeface.MONOSPACE
+            v.gravity = Gravity.CENTER
+            v.maxLines = 1
+            v.setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
+            v.elevation = 8 * d
+            val lp = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP)
+            lp.setMargins((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), 0)
+            addView(v, lp)
+            wbZoomView = v
+        }
+        val d = resources.displayMetrics.density
+        tv.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 14 * d
+            setColor(WboardLook.zoomBg)
+        }
+        tv.setTextColor(WboardLook.zoomText)
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, when (size) { "mala" -> 20f; "velika" -> 36f; else -> 27f })
+        fun clean(t: String) = t.replace('\n', '⏎').replace('\t', ' ')
+        val b = clean(before).takeLast(n).padStart(n, ' ')
+        val a = clean(after).take(n).padEnd(n, ' ')
+        val sb = android.text.SpannableStringBuilder(b)
+        val start = sb.length
+        sb.append("│")
+        sb.setSpan(android.text.style.ForegroundColorSpan(WboardLook.ACCENT), start, start + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, start + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append(a)
+        tv.text = sb
+        tv.visibility = VISIBLE
+        tv.bringToFront()
+    }
+
+    fun hideWbZoom() {
+        wbZoomView?.visibility = GONE
+    }
 }

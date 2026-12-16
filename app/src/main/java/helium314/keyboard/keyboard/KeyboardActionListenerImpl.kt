@@ -197,7 +197,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onHorizontalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeHorizontal) {
-        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorHorizontally(steps)
+        KeyboardActionListener.SwipeAction.MOVE_CURSOR -> onMoveCursorHorizontally(steps).also { if (it) showWbZoom() }
         KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE -> onLanguageSlide(steps)
         KeyboardActionListener.SwipeAction.TOGGLE_NUMPAD -> {
             toggleLayout(LayoutDirective.Utility.NUMPAD, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
@@ -208,6 +208,16 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
             true
         }
         else -> false
+    }
+
+    // Wboard: povećalo – uvećani tekst oko kursora dok se kursor pomiče po razmaku
+    private fun showWbZoom() {
+        val z = helium314.keyboard.latin.WboardLook.zoom
+        if (z == "isklj") return
+        val n = when (z) { "mala" -> 11; "velika" -> 6; else -> 8 }
+        val before = connection.getTextBeforeCursor(n, 0)?.toString() ?: ""
+        val after = connection.getTextAfterCursor(n, 0)?.toString() ?: ""
+        keyboardSwitcher.wrapperView?.showWbZoom(before, after, n, z)
     }
 
     override fun onVerticalSpaceSwipe(steps: Int): Boolean = when (Settings.getValues().mSpaceSwipeVertical) {
@@ -242,6 +252,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onEndSpaceSwipe() {
+        keyboardSwitcher.wrapperView?.hideWbZoom()
         initialSubtype = null
         subtypeSwitchCount = 0
     }

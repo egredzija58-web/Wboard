@@ -457,7 +457,11 @@ public class KeyboardView extends View {
         // Draw hint label.
         String hintLabel = key.getHintLabel();
         // Wboard: tipke s dvije funkcije uvijek pokazuju malu oznaku druge funkcije
-        final String wbHold = helium314.keyboard.latin.WboardLook.comboForLabel(key.getLabel());
+        String wbHold0 = helium314.keyboard.latin.WboardLook.comboForLabel(key.getLabel());
+        if (wbHold0 == null && key.hasNoPanelAutoPopupKey() && key.getPopupKeys() != null && key.getPopupKeys().length == 1
+                && key.getPopupKeys()[0].mCode == helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode.EMOJI)
+            wbHold0 = "emoji";
+        final String wbHold = wbHold0;
         final boolean showHints = mShowsHints || wbHold != null;
         if (wbHold != null) hintLabel = "emoji".equals(wbHold) ? null : wbHold.split(" ")[0];
         Drawable hintIcon = (keyboard == null || !showHints || hintLabel != null) ? null

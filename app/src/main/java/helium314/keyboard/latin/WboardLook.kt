@@ -99,11 +99,23 @@ object WboardLook {
         prefs.edit().putString(PREF_COMBOS, list.joinToString("\n") { "${it.first}\t${it.second}" }).apply()
     }
 
+    const val PREF_URL_KEYS = "wb_url_keys" // true: kosa crta u adresama, @ u e-mail poljima
+    const val PREF_ZOOM = "wb_zoom" // isklj / mala / srednja / velika
+    @Volatile @JvmField var urlKeys: Boolean = false
+    @Volatile @JvmField var zoom: String = "srednja"
+    @Volatile @JvmField var zoomBg: Int = 0xFF2B2C30.toInt()
+    @Volatile @JvmField var zoomText: Int = 0xFFF1F1F1.toInt()
+
     @Volatile private var comboMap: Map<String, String> = mapOf("," to "emoji", "." to "! ? … ;")
 
     fun load(prefs: SharedPreferences) {
         comboMap = combos(prefs).toMap()
         currentRadiusDp = radiusDp(shapeId(prefs))
+        urlKeys = prefs.getBoolean(PREF_URL_KEYS, false)
+        zoom = prefs.getString(PREF_ZOOM, "srednja") ?: "srednja"
+        val t = currentTheme(prefs)
+        zoomBg = t.key
+        zoomText = t.text
     }
 
     /** Što daje zadržavanje tipke s ovom oznakom (za crtanje male oznake), ili null. */

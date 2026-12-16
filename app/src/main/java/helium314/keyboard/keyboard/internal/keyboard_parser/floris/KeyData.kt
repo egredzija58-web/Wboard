@@ -174,6 +174,10 @@ data class VariationSelector(
     val datetime: AbstractKeyData? = null,
 ) : AbstractKeyData {
     override fun compute(params: KeyboardParams, isPopup: Boolean): KeyData? {
+        // Wboard: zarez ostaje zarez i u adresama i e-mail poljima, osim ako korisnik uključi kosu crtu / @
+        if (!helium314.keyboard.latin.WboardLook.urlKeys && (default as? KeyData)?.label == KeyLabel.COMMA
+            && (params.mId.mode == KeyboardMode.EMAIL || params.mId.mode == KeyboardMode.URL))
+            return default!!.compute(params)
         return when {
             params.mId.isPasswordInput -> password ?: default
             params.mId.mode == KeyboardMode.EMAIL -> email ?: default
