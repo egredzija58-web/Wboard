@@ -57,12 +57,6 @@ fun MainSettingsScreen(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
             ) {
                 Preference(
-                    name = "Moj rječnik",
-                    description = "Moje riječi, e-mail, adresa i telefon – nude se prvi",
-                    onClick = onClickMyDictionary,
-                    icon = R.drawable.ic_dictionary
-                ) { NextScreenIcon() }
-                Preference(
                     name = stringResource(R.string.language_and_layouts_title),
                     description = enabledSubtypes.joinToString(", ") { it.displayName() },
                     onClick = onClickLanguage,
@@ -115,17 +109,6 @@ fun MainSettingsScreen(
                     name = stringResource(R.string.settings_screen_advanced),
                     onClick = onClickAdvanced,
                     icon = R.drawable.ic_settings_advanced
-                ) { NextScreenIcon() }
-                Preference(
-                    name = "Ažuriraj Wboard",
-                    description = "Instalirana verzija ${helium314.keyboard.latin.BuildConfig.VERSION_NAME}. Preuzmi najnoviju s GitHuba.",
-                    onClick = {
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://github.com/egredzija58-web/Wboard/releases/latest/download/Wboard.apk"))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        try { ctx.startActivity(intent) } catch (e: Exception) {}
-                    },
-                    icon = R.drawable.ic_settings_about
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_about),

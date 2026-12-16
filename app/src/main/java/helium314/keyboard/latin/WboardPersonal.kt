@@ -58,6 +58,26 @@ object WboardPersonal {
         }
     }
 
+    /** Zadnji niz znakova prije kursora (bez razmaka), npr. utipkani brojevi. */
+    @JvmStatic
+    fun trailingToken(before: CharSequence?): String {
+        if (before == null) return ""
+        var i = before.length
+        while (i > 0 && !Character.isWhitespace(before[i - 1])) i--
+        return before.subSequence(i, before.length).toString()
+    }
+
+    @Volatile private var tokenText: String? = null
+    @Volatile private var tokenWords: List<String> = emptyList()
+
+    @JvmStatic
+    fun setToken(token: String, words: List<String>) { tokenText = token; tokenWords = words }
+    @JvmStatic
+    fun clearToken() { tokenText = null; tokenWords = emptyList() }
+    /** Koliko znakova prije kursora treba obrisati kad se odabere ova riječ (0 = ništa). */
+    @JvmStatic
+    fun replaceLengthFor(word: String): Int = if (tokenText != null && word in tokenWords) tokenText!!.length else 0
+
     fun info(word: String): SuggestedWordInfo = SuggestedWordInfo(word, "", SuggestedWordInfo.MAX_SCORE,
         SuggestedWordInfo.KIND_COMPLETION, Dictionary.DICTIONARY_USER_TYPED,
         SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)

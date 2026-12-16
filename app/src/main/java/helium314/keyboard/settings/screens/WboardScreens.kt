@@ -633,16 +633,42 @@ fun WboardCorrectScreen(onBack: () -> Unit, onMore: () -> Unit) {
 fun WboardMyDictScreen(onBack: () -> Unit) {
     val p = rememberWbPrefs()
     val prefs = p.prefs
+    val keys = listOf(WboardPersonal.PREF_WORDS, WboardPersonal.PREF_EMAIL, WboardPersonal.PREF_EMAIL2,
+        WboardPersonal.PREF_PHONE, WboardPersonal.PREF_ADDRESS, WboardPersonal.PREF_NAME)
+    val values = remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { keys.forEach { put(it, prefs.getString(it, "") ?: "") } } }
+    var saved by remember { mutableStateOf(true) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    fun save() {
+        prefs.edit { keys.forEach { k -> putString(k, values[k] ?: "") } }
+        saved = true
+        msg = "Spremljeno ✓"
+    }
+    // ako se izađe bez spremanja, promjene se ipak spreme
+    DisposableEffect(Unit) { onDispose { if (!saved) prefs.edit { keys.forEach { k -> putString(k, values[k] ?: "") } } } }
+    @Composable
+    fun field(key: String, label: String, type: KeyboardType, single: Boolean = true) {
+        OutlinedTextField(
+            value = values[key] ?: "",
+            onValueChange = { values[key] = it; saved = false; msg = null },
+            label = { Text(label) }, singleLine = single,
+            keyboardOptions = KeyboardOptions(keyboardType = type),
+            colors = wbFieldColors(),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).then(if (single) Modifier else Modifier.heightIn(min = 150.dp))
+        )
+    }
     WbFrame("Moj rječnik", onBack, words = listOf("Ma", "[iz mog rječnika]", "Mama"), field = "Pregled: utipkao sam „ma”") {
-        WbNote("Što ovdje upišeš nudi se prvo, u sredini trake s prijedlozima, čim utipkaš prva dva slova. Podaci ispod nude se i odmah u praznom polju za e-mail, adresu, ime ili telefon. Sve ostaje samo na mobitelu.")
-        WbHead("Moje riječi i fraze")
-        WbPrefField(prefs, WboardPersonal.PREF_WORDS, "Jedna riječ ili fraza po retku", KeyboardType.Text, singleLine = false)
+        WbNote("Što ovdje upišeš nudi se prvo, u sredini trake s prijedlozima, čim utipkaš prva dva znaka – slova ili brojke. Podaci ispod nude se i odmah u praznom polju za e-mail, adresu, ime ili telefon. Sve ostaje samo na mobitelu.")
+        WbButton(if (saved) (msg ?: "Spremljeno") else "Spremi", Modifier.fillMaxWidth()) { save() }
+        WbHead("Moje riječi, fraze i brojevi")
+        field(WboardPersonal.PREF_WORDS, "Jedna stavka po retku", KeyboardType.Text, single = false)
         WbHead("Moji podaci")
-        WbPrefField(prefs, WboardPersonal.PREF_EMAIL, "E-mail", KeyboardType.Email)
-        WbPrefField(prefs, WboardPersonal.PREF_EMAIL2, "Drugi e-mail", KeyboardType.Email)
-        WbPrefField(prefs, WboardPersonal.PREF_PHONE, "Telefon", KeyboardType.Phone)
-        WbPrefField(prefs, WboardPersonal.PREF_ADDRESS, "Adresa", KeyboardType.Text)
-        WbPrefField(prefs, WboardPersonal.PREF_NAME, "Ime i prezime", KeyboardType.Text)
+        field(WboardPersonal.PREF_EMAIL, "E-mail", KeyboardType.Email)
+        field(WboardPersonal.PREF_EMAIL2, "Drugi e-mail", KeyboardType.Email)
+        field(WboardPersonal.PREF_PHONE, "Telefon", KeyboardType.Phone)
+        field(WboardPersonal.PREF_ADDRESS, "Adresa", KeyboardType.Text)
+        field(WboardPersonal.PREF_NAME, "Ime i prezime", KeyboardType.Text)
+        Spacer(Modifier.height(12.dp))
+        WbButton(if (saved) (msg ?: "Spremljeno") else "Spremi", Modifier.fillMaxWidth()) { save() }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -711,7 +737,7 @@ fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings:
         WbToggle(p, Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY, "Povijest međuspremnika", "Pamti zadnje kopirane tekstove")
         WbHead("Sigurnosna kopija i napredno")
         WbLink("Sigurnosna kopija", "Spremi ili vrati postavke i naučene riječi (u Naprednim postavkama)", R.drawable.ic_settings_advanced, onAdvanced)
-        WbLink("Sve postavke", "Potpune postavke, uključujući rad jednom rukom i podijeljenu tipkovnicu", R.drawable.ic_settings_preferences, onAllSettings)
+        WbLink("Napredne postavke", "Sve ostalo što nije u Wboardovim ekranima: rad jednom rukom, podijeljena tipkovnica, fontovi, rasporedi…", R.drawable.ic_settings_preferences, onAllSettings)
         Spacer(Modifier.height(16.dp))
     }
 }

@@ -73,7 +73,7 @@ fun SearchSettingsScreen(
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
-                        settings.forEach {
+                        wbFilterSettings(settings).forEach {
                             if (it is Int) {
                                 PreferenceCategory(stringResource(it))
                             } else {
@@ -243,5 +243,32 @@ fun ExpandableSearchField(
             textStyle = contentTextDirectionStyle,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
         )
+    }
+}
+
+/** Wboard: postavke koje već postoje u Wboardovim ekranima ne prikazuju se dvaput. */
+private val wbManaged = setOf(
+    helium314.keyboard.latin.settings.Settings.PREF_THEME_STYLE, helium314.keyboard.latin.settings.Settings.PREF_THEME_KEY_BORDERS,
+    helium314.keyboard.latin.settings.Settings.PREF_THEME_DAY_NIGHT, helium314.keyboard.latin.settings.Settings.PREF_THEME_COLORS,
+    helium314.keyboard.latin.settings.Settings.PREF_THEME_COLORS_NIGHT, helium314.keyboard.latin.settings.Settings.PREF_KEYBOARD_HEIGHT_SCALE_PREFIX,
+    helium314.keyboard.latin.settings.Settings.PREF_SHOW_NUMBER_ROW, helium314.keyboard.latin.settings.Settings.PREF_SHOW_EMOJI_KEY,
+    helium314.keyboard.latin.settings.Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, helium314.keyboard.latin.settings.Settings.PREF_TOOLBAR_MODE,
+    helium314.keyboard.latin.settings.Settings.PREF_SHOW_HINTS, helium314.keyboard.latin.settings.Settings.PREF_SHOW_POPUP_HINTS,
+    helium314.keyboard.latin.settings.Settings.PREF_VIBRATE_ON, helium314.keyboard.latin.settings.Settings.PREF_VIBRATION_DURATION_SETTINGS,
+    helium314.keyboard.latin.settings.Settings.PREF_SOUND_ON, helium314.keyboard.latin.settings.Settings.PREF_KEYPRESS_SOUND_VOLUME,
+    helium314.keyboard.latin.settings.Settings.PREF_POPUP_ON, helium314.keyboard.latin.settings.Settings.PREF_KEY_LONGPRESS_TIMEOUT,
+    helium314.keyboard.latin.settings.Settings.PREF_SHOW_SUGGESTIONS, helium314.keyboard.latin.settings.Settings.PREF_BIGRAM_PREDICTIONS,
+    helium314.keyboard.latin.settings.Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, helium314.keyboard.latin.settings.Settings.PREF_AUTO_CORRECTION,
+    helium314.keyboard.latin.settings.Settings.PREF_AUTO_CAP, helium314.keyboard.latin.settings.Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD,
+    helium314.keyboard.latin.settings.Settings.PREF_KEY_USE_PERSONALIZED_DICTS, helium314.keyboard.latin.settings.Settings.PREF_SPACE_HORIZONTAL_SWIPE,
+    helium314.keyboard.latin.settings.Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
+)
+
+private fun wbFilterSettings(settings: List<Any?>): List<Any?> {
+    val kept = settings.filter { it == null || it is Int || it !in wbManaged }
+    // makni naslove kategorija koje su ostale prazne
+    return kept.filterIndexed { i, it ->
+        if (it !is Int) true
+        else kept.drop(i + 1).takeWhile { n -> n !is Int }.any { n -> n != null }
     }
 }

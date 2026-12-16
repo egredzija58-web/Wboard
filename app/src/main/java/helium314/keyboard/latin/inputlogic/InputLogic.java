@@ -283,6 +283,20 @@ public final class InputLogic {
     // interface
     public InputTransaction onPickSuggestionManually(SettingsValues settingsValues, SuggestedWordInfo suggestionInfo,
             CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
+        // Wboard: odabrana riječ iz Moj rječnik zamjenjuje utipkani niz (npr. brojeve)
+        final int wbLen = helium314.keyboard.latin.WboardPersonal.replaceLengthFor(suggestionInfo.getWord());
+        if (wbLen > 0 && !mWordComposer.isComposingWord()) {
+            helium314.keyboard.latin.WboardPersonal.clearToken();
+            final InputTransaction wbTransaction = new InputTransaction(settingsValues,
+                Event.createSuggestionPickedEvent(suggestionInfo), SystemClock.uptimeMillis(), mSpaceState, keyboardCapsMode);
+            mConnection.beginBatchEdit();
+            mConnection.deleteTextBeforeCursor(wbLen);
+            mConnection.commitText(suggestionInfo.getWord(), 1);
+            mConnection.endBatchEdit();
+            wbTransaction.setDidAffectContents();
+            wbTransaction.setRequiresUpdateSuggestions();
+            return wbTransaction;
+        }
         if (isInlineEmojiSearchAction()) {
             deleteTextReplacedByEmoji();
         }
@@ -1717,6 +1731,18 @@ public final class InputLogic {
             // Clear the suggestions strip.
             mSuggestionStripViewAccessor.setSuggestions(SuggestedWords.getEmptyInstance());
             return;
+        }
+
+        // Wboard: Moj rječnik i za nizove koji nisu riječi (brojevi, e-mail, šifre…)
+        helium314.keyboard.latin.WboardPersonal.clearToken();
+        if (!mWordComposer.isComposingWord()) {
+            final String wbToken = helium314.keyboard.latin.WboardPersonal.trailingToken(mConnection.getTextBeforeCursor(60, 0));
+            final java.util.List<String> wbMine = helium314.keyboard.latin.WboardPersonal.matches(wbToken);
+            if (!wbMine.isEmpty()) {
+                helium314.keyboard.latin.WboardPersonal.setToken(wbToken, wbMine);
+                mSuggestionStripViewAccessor.setSuggestions(helium314.keyboard.latin.WboardPersonal.toSuggestedWords(wbMine));
+                return;
+            }
         }
 
         if (!mWordComposer.isComposingWord() && !settingsValues.mBigramPredictionEnabled) {

@@ -178,6 +178,14 @@ class ClipboardHistoryManager(
         return InputTypeUtils.isPasswordInputType(inputType)
     }
 
+    /** Wboard: kad korisnik počne tipkati, prijedlog za lijepljenje nestaje. */
+    fun wbDismissIfShown() {
+        if (clipboardSuggestionView?.isAttachedToWindow == true) {
+            dontShowCurrentSuggestion = true
+            clipboardSuggestionView = null
+        }
+    }
+
     fun getClipboardSuggestionView(editorInfo: EditorInfo?, parent: ViewGroup?): View? {
         // maybe no need to create a new view
         // but a cache has to consider a few possible changes, so better don't implement without need
