@@ -14,6 +14,7 @@ object WboardProfiles {
     private val EXCLUDED = setOf(
         WboardPersonal.PREF_WORDS, WboardPersonal.PREF_EMAIL, WboardPersonal.PREF_EMAIL2,
         WboardPersonal.PREF_PHONE, WboardPersonal.PREF_ADDRESS, WboardPersonal.PREF_NAME,
+        helium314.keyboard.latin.WboardGif.PREF_KEY, "wb_klipy_customer",
     )
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "wboard_profiles").apply { mkdirs() }

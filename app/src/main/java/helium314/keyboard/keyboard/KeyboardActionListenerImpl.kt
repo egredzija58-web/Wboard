@@ -106,6 +106,15 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {
         when (primaryCode) {
             KeyCode.TOGGLE_AUTOCORRECT -> return settings.toggleAutoCorrect()
+            KeyCode.WB_GIF -> {
+                if (helium314.keyboard.latin.WboardGif.apiKey(latinIME.prefs()).isEmpty()) {
+                    android.widget.Toast.makeText(latinIME, "Za GIF-ove upiši KLIPY ključ u postavkama Wboarda (Ostalo)", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    latinIME.startActivity(android.content.Intent().setClass(latinIME, helium314.keyboard.latin.WboardGifActivity::class.java)
+                        .setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+                }
+                return
+            }
             KeyCode.TOGGLE_INCOGNITO_MODE -> {
                 settings.toggleAlwaysIncognitoMode()
                 BackgroundGatheringCache.clear()

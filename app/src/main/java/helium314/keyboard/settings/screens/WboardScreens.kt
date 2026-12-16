@@ -702,6 +702,9 @@ fun WboardTouchScreen(onBack: () -> Unit) {
 fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings: () -> Unit) {
     val p = rememberWbPrefs()
     WbFrame("Ostalo", onBack) {
+        WbHead("GIF-ovi")
+        WbNote("Tipka GIF na traci s alatima traži GIF-ove preko servisa KLIPY. Besplatan ključ dobiješ na partner.klipy.com i upišeš ga ovdje. Ono što tražiš šalje se KLIPY-ju, ništa drugo što tipkaš.")
+        WbPrefField(p.prefs, helium314.keyboard.latin.WboardGif.PREF_KEY, "KLIPY ključ", KeyboardType.Ascii)
         WbHead("Spremljene postavke")
         WbProfiles(p)
         WbHead("Međuspremnik")

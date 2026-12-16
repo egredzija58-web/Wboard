@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wboard: ikona GIF -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:fillColor="#00000000"
+        android:pathData="M5,5 H19 A3,3 0 0 1 22,8 V16 A3,3 0 0 1 19,19 H5 A3,3 0 0 1 2,16 V8 A3,3 0 0 1 5,5 Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9.4,9.3 H6.4 V14.7 H9.4 V12.1 H8.1 M12,9.3 V14.7 M14.6,14.7 V9.3 H18 M14.6,12 H17.2"/>
+</vector>

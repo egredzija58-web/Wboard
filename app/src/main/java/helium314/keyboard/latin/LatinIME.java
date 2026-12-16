@@ -772,6 +772,7 @@ public class LatinIME extends InputMethodService implements
 
     void onStartInputViewInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        WboardGif.onStartInput(this, editorInfo);
 
         setGestureDataGatheringMode(editorInfo, restarting);
 
