@@ -546,4 +546,11 @@
     <string name="gesture_data_add_key">Dodaj tipku alatne trake</string>
     <string name="gesture_data_no_known_dict">Pozadinsko prikupljanje prikuplja samo riječi iz rječnika koji su ugrađeni ili dostupni u &lt;a href=%s&gt;repozitoriju rječnika&lt;/a&gt;. Trenutno nemate omogućen nijedan takav rječnik.</string>
     <string name="gesture_data_swipe_o_scope">Alat za vizualizaciju podataka gesti: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
+    <string name="show_dpad_key">Tipka D-pad</string>
+    <string name="delete_swipe_letters">Slova</string>
+    <string name="delete_swipe_words">Riječi</string>
+    <string name="recent_emojis_cleared">Nedavni emotikoni obrisani</string>
+    <string name="prefs_enable_hardware_keyboard">Podrška za fizičku tipkovnicu</string>
+    <string name="accent_shifted_icon">Istaknuta ikona Shift tipke</string>
+    <string name="gesture_data_single_instance_per_word">Prikaži samo jedan unos po riječi</string>
 </resources>
