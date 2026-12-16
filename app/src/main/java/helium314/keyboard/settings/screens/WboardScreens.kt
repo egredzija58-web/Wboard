@@ -33,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -59,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import kotlin.math.roundToInt
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.R
@@ -162,21 +165,25 @@ private fun WbKeyboardPreview(p: WbPrefs, sel: String, words: List<String>, fiel
     val theme = WboardLook.currentTheme(prefs)
     val shapeId = WboardLook.shapeId(prefs)
     val bare = shapeId == "samo"
-    val keyH: Dp = when (WboardLook.sizeId(prefs)) { "mala" -> 29.dp; "velika" -> 38.dp; else -> 33.dp }
+    val keyH: Dp = (33f * WboardLook.heightFactor(prefs)).dp
+    val showHints = prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
+    val hintMap = mapOf("q" to "%", "w" to "\\", "e" to "|", "r" to "=", "t" to "[", "z" to "]", "u" to "<", "i" to ">", "o" to "{", "p" to "}",
+        "a" to "@", "s" to "#", "d" to "$", "f" to "_", "g" to "&", "h" to "-", "j" to "+", "k" to "(", "l" to ")",
+        "x" to "*", "c" to "\"", "v" to "'", "b" to ":", "n" to ";", "m" to "!")
     val radius: Dp = when (shapeId) { "ravne" -> 1.5.dp; "okrugle" -> 20.dp; else -> 6.dp }
     val combos = WboardLook.combos(prefs).toMap()
     val bg = Color(theme.bg)
     val keyC = Color(theme.key)
     val specC = Color(theme.spec)
     val textC = Color(theme.text)
-    val fs = when (WboardLook.sizeId(prefs)) { "mala" -> 13.sp; "velika" -> 16.sp; else -> 14.sp }
+    val fs = (14f * minOf(1.15f, maxOf(0.9f, WboardLook.heightFactor(prefs)))).sp
 
     @Composable
     fun RowScope.K(label: String, w: Float = 1f, spec: Boolean = false, enter: Boolean = false, small: Boolean = false, id: String = label) {
         val shape: Shape = RoundedCornerShape(radius)
         val fill = when { bare -> Color.Transparent; enter -> WB_ACC; spec -> specC; else -> keyC }
         val col = if (enter) (if (bare) WB_ACC else Color(0xFF17181B)) else textC
-        val hold = combos[id]
+        val hold = if (!showHints) null else (combos[id] ?: hintMap[id])
         var m = Modifier.weight(w).height(keyH).clip(shape).background(fill)
         if (sel.isNotEmpty() && sel == id) m = m.border(2.dp, WB_ACC, shape)
         Box(m, contentAlignment = Alignment.Center) {
@@ -261,6 +268,12 @@ private fun WbToggle(p: WbPrefs, key: String, default: Boolean, label: String, s
 
 @Composable
 private fun WbPills(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit, icon: (@Composable (String) -> Unit)? = null) {
+    if (options.size > 3) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.chunked(2).forEach { WbPills(it, selected, onPick, icon) }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (id, label) ->
             val on = id == selected
@@ -395,8 +408,21 @@ fun WboardLookScreen(onBack: () -> Unit) {
                 }
             }
         }
-        WbHead("Veličina tipki")
-        WbPills(listOf("mala" to "Mala", "srednja" to "Srednja", "velika" to "Velika"), WboardLook.sizeId(prefs), { id -> prefs.wb { putString(WboardLook.PREF_SIZE, id) } })
+        WbHead("Visina tipkovnice")
+        var hp by remember { mutableStateOf(WboardLook.heightPercent(prefs).toFloat()) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Slider(
+                value = hp, onValueChange = { hp = it }, valueRange = 70f..140f, steps = 13,
+                onValueChangeFinished = { prefs.wb { putInt(WboardLook.PREF_HEIGHT, hp.roundToInt()) } },
+                colors = SliderDefaults.colors(thumbColor = WB_ACC, activeTrackColor = WB_ACC, inactiveTrackColor = Color(0xFF3A3B40)),
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text("${hp.roundToInt()} %", color = WB_TEXT, fontSize = 15.sp, modifier = Modifier.width(52.dp), textAlign = TextAlign.End)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Niža", color = WB_MUTED, fontSize = 12.sp); Text("Viša", color = WB_MUTED, fontSize = 12.sp)
+        }
         WbHead("Oblik tipki")
         val shapes = listOf("zaobljene" to "Zaobljene", "ravne" to "Ravne", "okrugle" to "Okrugle", "samo" to "Samo slova")
         val shapeIcon: @Composable (String) -> Unit = { id ->
@@ -404,11 +430,11 @@ fun WboardLookScreen(onBack: () -> Unit) {
             Box(Modifier.size(18.dp, 14.dp).border(2.dp, if (id == "samo") WB_MUTED else Color(0xFF8C8D92), RoundedCornerShape(r)))
         }
         val cur = WboardLook.shapeId(prefs)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            WbPills(shapes.take(2), cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
-            WbPills(shapes.drop(2), cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
-        }
+        WbPills(shapes, cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
         WbNote("„Samo slova” prikazuje znakove bez okvira i pozadine tipki.")
+        WbHead("Znakovi na tipkama")
+        WbToggle(p, Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS, "Sitni znakovi kraj slova", "Mali znakovi (npr. @ # %) koje dobiješ zadržavanjem tipke")
+        WbToggle(p, Settings.PREF_SHOW_POPUP_HINTS, Defaults.PREF_SHOW_POPUP_HINTS, "Točkice ispod tipki", "Tri točkice (…) na tipkama koje imaju više dodatnih znakova")
         Spacer(Modifier.height(16.dp))
     }
     val key = picking
@@ -462,7 +488,7 @@ fun WboardCombosScreen(onBack: () -> Unit) {
         WbChoice("Trajanje zadržavanja", "Koliko dugo držiš tipku da dobiješ drugu funkciju",
             listOf("200" to "Kratko", "300" to "Srednje", "450" to "Dugo"),
             when { lp <= 230 -> "200"; lp >= 400 -> "450"; else -> "300" }) { v -> prefs.wb { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, v.toInt()) } }
-        WbToggle(p, Settings.PREF_SHOW_POPUP_HINTS, true, "Prikaži oznaku na tipki", "Mali znak u kutu tipke pokazuje što dobiješ zadržavanjem")
+        WbToggle(p, Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS, "Prikaži oznaku na tipki", "Mali znak u kutu tipke pokazuje što dobiješ zadržavanjem")
         Spacer(Modifier.height(16.dp))
     }
     val idx = editing
@@ -609,8 +635,9 @@ fun WboardTouchScreen(onBack: () -> Unit) {
         WbHead("Vibracija")
         WbToggle(p, Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON, "Vibracija na dodir")
         val vib = prefs.getInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, Defaults.PREF_VIBRATION_DURATION_SETTINGS)
-        WbChoice("Jačina vibracije", null, listOf("10" to "Slaba", "25" to "Srednja", "50" to "Jaka"),
-            when { vib in 1..15 -> "10"; vib >= 40 -> "50"; vib > 15 -> "25"; else -> "" }) { v -> prefs.wb { putInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, v.toInt()) } }
+        WbChoice("Vrsta vibracije", "Sustavna je kratki, oštri haptički „klik” mobitela",
+            listOf("-1" to "Sustavna", "10" to "Slaba", "25" to "Srednja", "50" to "Jaka"),
+            when { vib < 0 -> "-1"; vib <= 15 -> "10"; vib >= 40 -> "50"; else -> "25" }) { v -> prefs.wb { putInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, v.toInt()) } }
         WbHead("Zvuk")
         WbToggle(p, Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON, "Zvuk tipki")
         val vol = prefs.getFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, Defaults.PREF_KEYPRESS_SOUND_VOLUME)

@@ -48,7 +48,11 @@ object WboardLook {
 
     // veličina: mala / srednja / velika
     fun sizeId(prefs: SharedPreferences) = prefs.getString(PREF_SIZE, "srednja") ?: "srednja"
-    fun heightFactor(prefs: SharedPreferences) = when (sizeId(prefs)) { "mala" -> 0.88f; "velika" -> 1.14f; else -> 1f }
+    const val PREF_HEIGHT = "wb_height" // visina tipkovnice u postocima, 70–140
+    fun heightPercent(prefs: SharedPreferences): Int =
+        if (prefs.contains(PREF_HEIGHT)) prefs.getInt(PREF_HEIGHT, 100)
+        else when (sizeId(prefs)) { "mala" -> 90; "velika" -> 115; else -> 100 }
+    fun heightFactor(prefs: SharedPreferences) = heightPercent(prefs) / 100f
 
     // oblik: zaobljene / ravne / okrugle / samo (samo slova, bez okvira)
     fun shapeId(prefs: SharedPreferences) = prefs.getString(PREF_SHAPE, "zaobljene") ?: "zaobljene"
