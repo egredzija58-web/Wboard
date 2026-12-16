@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -66,8 +68,20 @@ import java.nio.ByteBuffer
 
 class WboardGifActivity : ComponentActivity() {
 
+    /** Zatvori prozor uz klizanje prema dolje. */
+    fun close() {
+        finish()
+        @Suppress("DEPRECATION") overridePendingTransition(0, helium314.keyboard.latin.R.anim.wb_slide_down)
+    }
+
+    override fun onDestroy() {
+        if (current === this) current = null
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = this
         enableEdgeToEdge()
         val prefs = prefs()
         val theme = WboardLook.currentTheme(prefs)
@@ -93,14 +107,18 @@ class WboardGifActivity : ComponentActivity() {
                     status = "Ne mogu dohvatiti GIF-ove: ${e.message ?: "nema veze"}"
                 }
             }
-            Box(Modifier.fillMaxSize().background(Color(0x80000000)).clickable { finish() }) {
+            Box(Modifier.fillMaxSize().background(Color(0x80000000)).clickable { close() }) {
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         .background(bg).clickable(enabled = false) {}.padding(bottom = 6.dp)
                 ) {
                     Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("‹", color = textC, fontSize = 28.sp, modifier = Modifier.clickable { finish() }.padding(end = 12.dp))
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { close() }, contentAlignment = Alignment.Center) {
+                            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(helium314.keyboard.latin.R.drawable.ic_arrow_back),
+                                contentDescription = "Zatvori", tint = textC, modifier = Modifier.size(24.dp).rotate(-90f))
+                        }
+                        Spacer(Modifier.width(6.dp))
                         Text("GIF", color = textC, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("Powered by KLIPY", color = textC.copy(alpha = 0.6f), fontSize = 11.sp)
@@ -121,7 +139,7 @@ class WboardGifActivity : ComponentActivity() {
                                                 try {
                                                     withContext(Dispatchers.IO) { WboardGif.prepare(this@WboardGifActivity, g) }
                                                     lastQuery = query
-                                                    finish()
+                                                    close()
                                                 } catch (e: Exception) {
                                                     busy = false
                                                     status = "Preuzimanje nije uspjelo: ${e.message ?: ""}"
@@ -152,6 +170,7 @@ class WboardGifActivity : ComponentActivity() {
 
     companion object {
         private var lastQuery = ""
+        @Volatile var current: WboardGifActivity? = null
     }
 }
 
