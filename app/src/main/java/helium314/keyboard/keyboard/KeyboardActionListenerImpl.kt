@@ -104,19 +104,12 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {
+        if (helium314.keyboard.latin.WboardGifPanel.handleCode(primaryCode)) return
         if (primaryCode > 0 || primaryCode == KeyCode.DELETE) latinIME.clipboardHistoryManager.wbDismissIfShown()
         when (primaryCode) {
             KeyCode.TOGGLE_AUTOCORRECT -> return settings.toggleAutoCorrect()
             KeyCode.WB_GIF -> {
-                val open = helium314.keyboard.latin.WboardGifActivity.current
-                if (open != null) {
-                    open.close() // drugi dodir na GIF zatvara prozor
-                } else if (helium314.keyboard.latin.WboardGif.apiKey(latinIME.prefs()).isEmpty()) {
-                    android.widget.Toast.makeText(latinIME, "Za GIF-ove upiši KLIPY ključ u postavkama Wboarda (Ostalo)", android.widget.Toast.LENGTH_LONG).show()
-                } else {
-                    latinIME.startActivity(android.content.Intent().setClass(latinIME, helium314.keyboard.latin.WboardGifActivity::class.java)
-                        .setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
-                }
+                helium314.keyboard.latin.WboardGifPanel.toggle(latinIME)
                 return
             }
             KeyCode.TOGGLE_INCOGNITO_MODE -> {
@@ -168,6 +161,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onTextInput(text: String?) {
+        if (helium314.keyboard.latin.WboardGifPanel.handleText(text)) return
         latinIME.clipboardHistoryManager.wbDismissIfShown()
         latinIME.onTextInput(text)
     }

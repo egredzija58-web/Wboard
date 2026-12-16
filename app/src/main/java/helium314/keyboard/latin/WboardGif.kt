@@ -108,6 +108,11 @@ object WboardGif {
         Handler(Looper.getMainLooper()).postDelayed({ insert(ime, f, url) }, 250)
     }
 
+    /** Zaboravi GIF koji čeka umetanje (ploča ga umeće odmah). */
+    fun consumePending() { pendingFile = null }
+
+    fun insertNow(ime: LatinIME, f: File, url: String?) = insert(ime, f, url)
+
     private fun insert(ime: LatinIME, f: File, url: String?) {
         val ei = ime.currentInputEditorInfo ?: return
         val types = EditorInfoCompat.getContentMimeTypes(ei)
