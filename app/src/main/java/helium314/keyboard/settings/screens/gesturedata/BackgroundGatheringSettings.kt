@@ -120,7 +120,7 @@ fun BackgroundGatheringSettings() {
             val allowedCountText = if (packageInfos.isEmpty()) "" else allowedCount.toString()
             Text(stringResource(R.string.gesture_data_background_gathering_allowed_apps, allowedCountText), style = MaterialTheme.typography.bodySmall)
         }
-        Switch(
+        helium314.keyboard.settings.WbSwitch(
             checked = backgroundGathering,
             onCheckedChange = {
                 if (!GestureDataGatheringSettings.hasBackgroundGatheringPref(ctx.prefs()))
@@ -147,7 +147,7 @@ fun BackgroundGatheringSettings() {
             Text(stringResource(R.string.gesture_data_background_gathering_manual_save))
             Text(stringResource(R.string.gesture_data_background_gathering_manual_save_summary), style = MaterialTheme.typography.bodySmall)
         }
-        Switch(backgroundGatheringManuelSave, { backgroundGatheringManuelSave = it; GestureDataGatheringSettings.setDiscardByDefault(ctx, it) })
+        helium314.keyboard.settings.WbSwitch(backgroundGatheringManuelSave, { backgroundGatheringManuelSave = it; GestureDataGatheringSettings.setDiscardByDefault(ctx, it) })
     }
     ButtonWithText(stringResource(R.string.gesture_data_background_gathering_info), Modifier.fillMaxWidth()) { showInfoDialog = true }
     ButtonWithText(stringResource(R.string.gesture_data_background_excluded_words_button), Modifier.fillMaxWidth()) { showExcludedWordsDialog = true }
@@ -246,7 +246,7 @@ fun BackgroundGatheringSettings() {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.gesture_data_background_apps_include_default))
-                    Switch(checked = defaultInclude, onCheckedChange = { defaultInclude = it; GestureDataGatheringSettings.setAppIncludeByDefault(ctx, it) })
+                    helium314.keyboard.settings.WbSwitch(checked = defaultInclude, onCheckedChange = { defaultInclude = it; GestureDataGatheringSettings.setAppIncludeByDefault(ctx, it) })
                 }
                 TextField(
                     value = filter,

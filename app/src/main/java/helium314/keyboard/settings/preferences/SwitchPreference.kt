@@ -72,7 +72,7 @@ fun SwitchPreference(
         modifier = modifier,
         description = description
     ) {
-        Switch(
+        helium314.keyboard.settings.WbSwitch(
             checked = value,
             onCheckedChange = { switched(it) },
         )

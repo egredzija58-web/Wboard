@@ -110,7 +110,7 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
         }
-        Switch(
+        helium314.keyboard.settings.WbSwitch(
             checked = isEnabled,
             onCheckedChange = {
                 if (it && !dictsAvailable(subtype.locale(), ctx))

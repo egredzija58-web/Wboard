@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -942,11 +943,14 @@ private fun WbExtraOptions(items: List<Any?>) {
     }
     if (open) {
         val container = try { helium314.keyboard.settings.SettingsActivity.settingsContainer } catch (e: Throwable) { null }
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        // HeliBoard opcije imaju svoj rub od 16dp – poravnaj ih s Wboardovim opcijama
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Column(Modifier.requiredWidth(maxWidth + 32.dp).padding(top = 4.dp)) {
             items.forEach { item ->
-                if (item is String && container?.get(item) == null) WbHead(item)
+                if (item is String && container?.get(item) == null) Box(Modifier.padding(horizontal = 16.dp)) { WbHead(item) }
                 else if (item != null) container?.get(item)?.Preference()
             }
+        }
         }
     }
 }

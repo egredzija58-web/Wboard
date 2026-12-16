@@ -214,7 +214,7 @@ fun SubtypeScreen(
                                     .weight(1f)
                                     .padding(start = 10.dp)
                             )
-                            Switch(
+                            helium314.keyboard.settings.WbSwitch(
                                 checked = checked ?: prefs.getBoolean(
                                     Settings.PREF_LOCALIZED_NUMBER_ROW,
                                     Defaults.PREF_LOCALIZED_NUMBER_ROW
@@ -384,7 +384,7 @@ private fun PopupOrderDialog(
                 KeyboardIconsSet.instance.GetIconOrEmpty(item.name)
                 val text = item.name.lowercase().getStringResourceOrName("popup_keys_", ctx)
                 Text(text, Modifier.weight(1f))
-                Switch(
+                helium314.keyboard.settings.WbSwitch(
                     checked = checked,
                     onCheckedChange = { item.state = it; checked = it }
                 )

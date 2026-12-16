@@ -137,7 +137,7 @@ private fun PreferencePreview() {
                     name = "Preference with switch",
                     onClick = {}
                 ) {
-                    Switch(checked = true, onCheckedChange = {})
+                    helium314.keyboard.settings.WbSwitch(checked = true, onCheckedChange = {})
                 }
                 SwitchPreference(
                     name = "SwitchPreference",

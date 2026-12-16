@@ -204,7 +204,7 @@ fun ColorsScreen(
                             }
                     }
                     if (colorSetting.auto != null)
-                        Switch(colorSetting.auto, onCheckedChange = { checked ->
+                        helium314.keyboard.settings.WbSwitch(colorSetting.auto, onCheckedChange = { checked ->
                             val oldUserColors = KeyboardTheme.readUserColors(prefs, newThemeName.text)
                             val newUserColors = (oldUserColors + ColorSetting(colorSetting.name, checked, colorSetting.color))
                                 .reversed().distinctBy { it.displayName }

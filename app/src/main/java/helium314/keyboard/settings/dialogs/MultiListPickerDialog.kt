@@ -67,7 +67,7 @@ fun <T: Any> MultiListPickerDialog(
                                 text = getItemName(item),
                                 modifier = Modifier.weight(1f),
                             )
-                            Switch(
+                            helium314.keyboard.settings.WbSwitch(
                                 checked = item in selected,
                                 onCheckedChange = {
                                     selected = if (it) selected + item else selected - item
