@@ -18,6 +18,16 @@ object WboardLook {
     const val PREF_SIZE = "wb_size"
     const val PREF_SHAPE = "wb_shape"
     const val PREF_COMBOS = "wb_combos"
+    const val PREF_ENTER = "wb_enter" // narancasta / tema / svoja
+    const val PREF_ENTER_COLOR = "wb_enter_color"
+
+    fun enterId(prefs: SharedPreferences) = prefs.getString(PREF_ENTER, "narancasta") ?: "narancasta"
+    /** Boja tipke Enter (i ostalih istaknutih detalja). */
+    fun enterColor(prefs: SharedPreferences): Int = when (enterId(prefs)) {
+        "tema" -> currentTheme(prefs).spec
+        "svoja" -> prefs.getInt(PREF_ENTER_COLOR, ACCENT)
+        else -> ACCENT
+    }
 
     const val ACCENT = 0xFFFF8A1F.toInt()
 
@@ -94,6 +104,13 @@ object WboardLook {
     fun load(prefs: SharedPreferences) {
         comboMap = combos(prefs).toMap()
         currentRadiusDp = radiusDp(shapeId(prefs))
+    }
+
+    /** Što daje zadržavanje tipke s ovom oznakom (za crtanje male oznake), ili null. */
+    @JvmStatic
+    fun comboForLabel(label: String?): String? {
+        if (label == null || label.length != 1) return null
+        return comboMap[label.lowercase()]
     }
 
     fun holdLabel(hold: String) = if (hold == "emoji") "emotikoni" else hold

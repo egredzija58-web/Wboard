@@ -150,7 +150,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                 return DefaultColors(
                     STYLE_MATERIAL,
                     wl.hasBorders(prefs),
-                    wl.ACCENT,
+                    wl.enterColor(prefs),
                     t.bg,
                     t.key,
                     t.spec,

@@ -180,14 +180,16 @@ private fun WbKeyboardPreview(p: WbPrefs, sel: String, words: List<String>, fiel
     val keyC = Color(theme.key)
     val specC = Color(theme.spec)
     val textC = Color(theme.text)
+    val enterC = Color(WboardLook.enterColor(prefs))
+    val enterText = if (androidx.core.graphics.ColorUtils.calculateLuminance(WboardLook.enterColor(prefs)) > 0.5) Color(0xFF17181B) else Color.White
     val fs = (14f * minOf(1.15f, maxOf(0.9f, WboardLook.heightFactor(prefs)))).sp
 
     @Composable
     fun RowScope.K(label: String, w: Float = 1f, spec: Boolean = false, enter: Boolean = false, small: Boolean = false, id: String = label) {
         val shape: Shape = RoundedCornerShape(radius)
-        val fill = when { bare -> Color.Transparent; enter -> WB_ACC; spec -> specC; else -> keyC }
-        val col = if (enter) (if (bare) WB_ACC else Color(0xFF17181B)) else textC
-        val hold = if (!showHints) null else (combos[id] ?: hintMap[id])
+        val fill = when { bare -> Color.Transparent; enter -> enterC; spec -> specC; else -> keyC }
+        val col = if (enter) (if (bare) (if (WboardLook.enterId(prefs) == "tema") textC else enterC) else enterText) else textC
+        val hold = combos[id] ?: if (showHints) hintMap[id] else null
         var m = Modifier.weight(w).height(keyH).clip(shape).background(fill)
         if (sel.isNotEmpty() && sel == id) m = m.border(2.dp, WB_ACC, shape)
         Box(m, contentAlignment = Alignment.Center) {
@@ -437,6 +439,30 @@ fun WboardLookScreen(onBack: () -> Unit) {
         val cur = WboardLook.shapeId(prefs)
         WbPills(shapes, cur, { id -> prefs.wb { putString(WboardLook.PREF_SHAPE, id) } }, shapeIcon)
         WbNote("„Samo slova” prikazuje znakove bez okvira i pozadine tipki.")
+        WbHead("Tipka Enter")
+        val ent = WboardLook.enterId(prefs)
+        WbPills(listOf("narancasta" to "Narančasta", "tema" to "Prati temu", "svoja" to "Svoja"), ent, { id -> prefs.wb { putString(WboardLook.PREF_ENTER, id) } })
+        if (ent == "svoja") {
+            Spacer(Modifier.height(8.dp))
+            val ec = prefs.getInt(WboardLook.PREF_ENTER_COLOR, WboardLook.ACCENT)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1F2023)).clickable { picking = WboardLook.PREF_ENTER_COLOR }.padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(ec)).border(2.dp, Color(0xFF3A3B40), CircleShape))
+                Spacer(Modifier.width(12.dp))
+                Text("Boja tipke Enter  #%06X".format(ec and 0xFFFFFF), color = WB_TEXT, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("Promijeni", color = WB_ACC, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        WbHead("Redovi i tipke")
+        WbToggle(p, Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW, "Red s brojevima", "Brojevi 1–0 stalno iznad slova")
+        WbToggle(p, Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY, "Tipka za emotikone", "Posebna tipka pokraj razmaka")
+        WbToggle(p, Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY, "Tipka za promjenu jezika")
+        val tb = p.prefs.getString(Settings.PREF_TOOLBAR_MODE, Defaults.PREF_TOOLBAR_MODE) ?: Defaults.PREF_TOOLBAR_MODE
+        WbChoice("Traka iznad tipkovnice", null,
+            listOf("EXPANDABLE" to "Prijedlozi i alati", "SUGGESTION_STRIP" to "Samo prijedlozi", "TOOLBAR_KEYS" to "Samo alati", "HIDDEN" to "Skrivena"), tb
+        ) { v -> p.prefs.wb { putString(Settings.PREF_TOOLBAR_MODE, v) } }
         WbHead("Znakovi na tipkama")
         WbToggle(p, Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS, "Sitni znakovi kraj slova", "Mali znakovi (npr. @ # %) koje dobiješ zadržavanjem tipke")
         WbToggle(p, Settings.PREF_SHOW_POPUP_HINTS, Defaults.PREF_SHOW_POPUP_HINTS, "Točkice ispod tipki", "Tri točkice (…) na tipkama koje imaju više dodatnih znakova")
@@ -444,11 +470,11 @@ fun WboardLookScreen(onBack: () -> Unit) {
     }
     val key = picking
     if (key != null) {
-        val def = when (key) { WboardLook.PREF_CUSTOM_BG -> WboardLook.DEFAULT_CUSTOM_BG; WboardLook.PREF_CUSTOM_KEY -> WboardLook.DEFAULT_CUSTOM_KEY; else -> WboardLook.DEFAULT_CUSTOM_TEXT }
+        val def = when (key) { WboardLook.PREF_CUSTOM_BG -> WboardLook.DEFAULT_CUSTOM_BG; WboardLook.PREF_CUSTOM_KEY -> WboardLook.DEFAULT_CUSTOM_KEY; WboardLook.PREF_ENTER_COLOR -> WboardLook.ACCENT; else -> WboardLook.DEFAULT_CUSTOM_TEXT }
         ColorPickerDialog(
             onDismissRequest = { picking = null },
             initialColor = prefs.getInt(key, def),
-            title = when (key) { WboardLook.PREF_CUSTOM_BG -> "Pozadina"; WboardLook.PREF_CUSTOM_KEY -> "Tipke"; else -> "Slova" },
+            title = when (key) { WboardLook.PREF_CUSTOM_BG -> "Pozadina"; WboardLook.PREF_CUSTOM_KEY -> "Tipke"; WboardLook.PREF_ENTER_COLOR -> "Tipka Enter"; else -> "Slova" },
             showDefault = true,
             onDefault = { prefs.wb { remove(key) }; picking = null },
             onConfirmed = { c -> prefs.wb { putInt(key, c or 0xFF000000.toInt()) }; picking = null },
@@ -493,7 +519,7 @@ fun WboardCombosScreen(onBack: () -> Unit) {
         WbChoice("Trajanje zadržavanja", "Koliko dugo držiš tipku da dobiješ drugu funkciju",
             listOf("200" to "Kratko", "300" to "Srednje", "450" to "Dugo"),
             when { lp <= 230 -> "200"; lp >= 400 -> "450"; else -> "300" }) { v -> prefs.wb { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, v.toInt()) } }
-        WbToggle(p, Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS, "Prikaži oznaku na tipki", "Mali znak u kutu tipke pokazuje što dobiješ zadržavanjem")
+        WbNote("Tipka s dvije funkcije uvijek ima mali znak ili ikonu druge funkcije u kutu, pa se vidi da ima dvije funkcije.")
         Spacer(Modifier.height(16.dp))
     }
     val idx = editing
@@ -634,6 +660,16 @@ private fun WbPrefField(prefs: SharedPreferences, key: String, label: String, ty
 @Composable
 fun WboardTouchScreen(onBack: () -> Unit) {
     val p = rememberWbPrefs()
+    val view = androidx.compose.ui.platform.LocalView.current
+    fun preview(ms: Int) {
+        if (ms < 0) {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
+            return
+        }
+        val v = view.context.getSystemService(android.os.Vibrator::class.java) ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(ms.toLong(), android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        else { @Suppress("DEPRECATION") v.vibrate(ms.toLong()) }
+    }
     @Suppress("UNUSED_VARIABLE") val t0 = p.tick
     val prefs = p.prefs
     WbFrame("Dodir i zvuk", onBack) {
@@ -642,7 +678,7 @@ fun WboardTouchScreen(onBack: () -> Unit) {
         val vib = prefs.getInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, Defaults.PREF_VIBRATION_DURATION_SETTINGS)
         WbChoice("Vrsta vibracije", "Sustavna je kratki, oštri haptički „klik” mobitela",
             listOf("-1" to "Sustavna", "10" to "Slaba", "25" to "Srednja", "50" to "Jaka"),
-            when { vib < 0 -> "-1"; vib <= 15 -> "10"; vib >= 40 -> "50"; else -> "25" }) { v -> prefs.wb { putInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, v.toInt()) } }
+            when { vib < 0 -> "-1"; vib <= 15 -> "10"; vib >= 40 -> "50"; else -> "25" }) { v -> prefs.wb { putInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, v.toInt()); putBoolean(Settings.PREF_VIBRATE_ON, true) }; preview(v.toInt()) }
         WbHead("Zvuk")
         WbToggle(p, Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON, "Zvuk tipki")
         val vol = prefs.getFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, Defaults.PREF_KEYPRESS_SOUND_VOLUME)
@@ -660,8 +696,8 @@ fun WboardTouchScreen(onBack: () -> Unit) {
 fun WboardOtherScreen(onBack: () -> Unit, onAdvanced: () -> Unit, onAllSettings: () -> Unit) {
     val p = rememberWbPrefs()
     WbFrame("Ostalo", onBack) {
-        WbHead("Tipkovnica")
-        WbToggle(p, Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW, "Red s brojevima", "Brojevi stalno iznad slova")
+        WbHead("Spremljene postavke")
+        WbProfiles(p)
         WbHead("Međuspremnik")
         WbToggle(p, Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY, "Povijest međuspremnika", "Pamti zadnje kopirane tekstove")
         WbHead("Sigurnosna kopija i napredno")
@@ -734,4 +770,54 @@ private fun WbUpdateDialog(onClose: () -> Unit) {
         },
         dismissButton = { if (!busy) androidx.compose.material3.TextButton(onClick = onClose) { Text("Zatvori") } }
     )
+}
+
+// ---------- spremljene postavke ----------
+
+@Composable
+private fun WbProfiles(p: WbPrefs) {
+    val ctx = LocalContext.current
+    var names by remember { mutableStateOf(helium314.keyboard.settings.WboardProfiles.list(ctx)) }
+    var newName by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var confirmLoad by remember { mutableStateOf<String?>(null) }
+    WbNote("Spremi trenutni izgled i postavke pod nazivom, pa ih kasnije jednim dodirom vrati. Moj rječnik se pri tome ne mijenja.")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(newName, { newName = it.take(40) }, label = { Text("Naziv, npr. Tamna velika") }, singleLine = true,
+            colors = wbFieldColors(), modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        WbButton("Spremi", Modifier.width(96.dp)) {
+            if (helium314.keyboard.settings.WboardProfiles.save(ctx, p.prefs, newName)) {
+                msg = "Spremljeno: ${newName.trim()}"; newName = ""; names = helium314.keyboard.settings.WboardProfiles.list(ctx)
+            } else msg = "Upiši naziv"
+        }
+    }
+    msg?.let { Text(it, color = WB_ACC, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+    names.forEach { n ->
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(WB_PANEL).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(n, color = WB_TEXT, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            androidx.compose.material3.TextButton(onClick = { confirmLoad = n }) { Text("Učitaj", color = WB_ACC) }
+            androidx.compose.material3.TextButton(onClick = {
+                helium314.keyboard.settings.WboardProfiles.delete(ctx, n); names = helium314.keyboard.settings.WboardProfiles.list(ctx); msg = "Obrisano: $n"
+            }) { Text("Obriši", color = WB_MUTED) }
+        }
+    }
+    val cl = confirmLoad
+    if (cl != null) {
+        ConfirmationDialog(
+            onDismissRequest = { confirmLoad = null },
+            onConfirmed = {
+                if (helium314.keyboard.settings.WboardProfiles.load(ctx, p.prefs, cl)) {
+                    try { KeyboardSwitcher.getInstance().setThemeNeedsReload() } catch (e: Throwable) { }
+                    msg = "Učitano: $cl"
+                }
+                confirmLoad = null
+            },
+            title = { Text("Učitati „$cl”?") },
+            content = { Text("Trenutne postavke zamijenit će se spremljenima. Ako ih želiš zadržati, prvo ih spremi pod novim nazivom.") },
+            confirmButtonText = "Učitaj",
+            cancelButtonText = "Odustani",
+        )
+    }
 }

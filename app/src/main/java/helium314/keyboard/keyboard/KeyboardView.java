@@ -456,9 +456,15 @@ public class KeyboardView extends View {
 
         // Draw hint label.
         String hintLabel = key.getHintLabel();
-        Drawable hintIcon = (keyboard == null || !mShowsHints || hintLabel != null) ? null
-                        : key.getHintIcon(keyboard.mIconsSet, params.mAnimAlpha);
-        if (hintLabel != null && mShowsHints) {
+        // Wboard: tipke s dvije funkcije uvijek pokazuju malu oznaku druge funkcije
+        final String wbHold = helium314.keyboard.latin.WboardLook.comboForLabel(key.getLabel());
+        final boolean showHints = mShowsHints || wbHold != null;
+        if (wbHold != null) hintLabel = "emoji".equals(wbHold) ? null : wbHold.split(" ")[0];
+        Drawable hintIcon = (keyboard == null || !showHints || hintLabel != null) ? null
+                        : (wbHold != null ? keyboard.mIconsSet.getIconDrawable("emoji_normal_key")
+                                : key.getHintIcon(keyboard.mIconsSet, params.mAnimAlpha));
+        if (hintIcon != null && wbHold != null) hintIcon.setAlpha(params.mAnimAlpha);
+        if (hintLabel != null && showHints) {
             paint.setTextSize(key.selectHintTextSize(params) * mHintFontSizeMultiplier);
             paint.setColor(key.selectHintTextColor(params));
             paint.setTypeface(KeyboardTypeface.resolve(hintLabel, Typeface.DEFAULT_BOLD));
