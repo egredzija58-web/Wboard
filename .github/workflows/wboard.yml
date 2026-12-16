@@ -58,7 +58,12 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
+          # Maven Central ponekad vrati 429 (previše zahtjeva) – pokušaj do 3 puta
+          for try in 1 2 3; do
+            if ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log; then break; fi
+            if ! grep -q "429" build.log || [ $try = 3 ]; then exit 1; fi
+            echo "Maven 429, čekam i pokušavam ponovno ($try)"; sleep 60
+          done
           cp app/build/outputs/apk/release/Wboard-release.apk Wboard.apk
 
       - name: Objava nove verzije
