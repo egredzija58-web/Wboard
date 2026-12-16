@@ -146,7 +146,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                 // Wboard: boje iz Wboard teme ili svoje boje
                 val wl = helium314.keyboard.latin.WboardLook
                 wl.load(prefs)
-                val t = wl.currentTheme(prefs)
+                val t = wl.keyboardTheme(prefs)
                 return DefaultColors(
                     STYLE_MATERIAL,
                     wl.hasBorders(prefs),

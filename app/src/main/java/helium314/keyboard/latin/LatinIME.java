@@ -672,6 +672,12 @@ public class LatinIME extends InputMethodService implements
     }
 
     @Override
+    /** Wboard: ponovno iscrtaj tipkovnicu s novim bojama. */
+    public void wbReloadTheme() {
+        mKeyboardSwitcher.setThemeNeedsReload();
+        mKeyboardSwitcher.updateKeyboardTheme(mDisplayContext);
+    }
+
     public void setInputView(final View view) {
         super.setInputView(view);
         // updateSoftInputWindowLayoutParameters needs to happen after setInputView
@@ -773,6 +779,7 @@ public class LatinIME extends InputMethodService implements
     void onStartInputViewInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
         WboardGif.onStartInput(this, editorInfo);
+        WboardColorService.onStartInput(this, editorInfo != null ? editorInfo.packageName : null);
 
         setGestureDataGatheringMode(editorInfo, restarting);
 

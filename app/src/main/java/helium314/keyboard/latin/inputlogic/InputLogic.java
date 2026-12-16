@@ -301,6 +301,20 @@ public final class InputLogic {
             deleteTextReplacedByEmoji();
         }
 
+        // Wboard: broj utipkan odmah ispred riječi (npr. "8genera") briše se kad se odabere ispravak
+        int wbDigits = 0;
+        if (mWordComposer.isComposingWord() && !suggestionInfo.isKindOf(SuggestedWordInfo.KIND_TYPED)) {
+            final String wbTyped = mWordComposer.getTypedWord();
+            final CharSequence wbBefore = mConnection.getTextBeforeCursor(wbTyped.length() + 20, 0);
+            if (wbBefore != null && wbBefore.toString().endsWith(wbTyped)) {
+                final String wbPrefix = wbBefore.subSequence(0, wbBefore.length() - wbTyped.length()).toString();
+                int n = 0;
+                while (n < wbPrefix.length() && Character.isDigit(wbPrefix.charAt(wbPrefix.length() - 1 - n))) n++;
+                if (n > 0 && (n == wbPrefix.length() || Character.isWhitespace(wbPrefix.charAt(wbPrefix.length() - 1 - n))))
+                    wbDigits = n;
+            }
+        }
+
         SuggestedWords suggestedWords = mSuggestedWords;
         String suggestion = suggestionInfo.getWord();
         // If this is a punctuation picked from the suggestion strip, pass it to onCodeInput
@@ -358,6 +372,16 @@ public final class InputLogic {
 
         commitChosenWord(settingsValues, suggestion, suggestionInfo, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);
         mConnection.endBatchEdit();
+        if (wbDigits > 0) {
+            final CharSequence wbTail = mConnection.getTextBeforeCursor(suggestion.length() + wbDigits, 0);
+            if (wbTail != null && wbTail.length() == suggestion.length() + wbDigits) {
+                final String wbWord = wbTail.subSequence(wbDigits, wbTail.length()).toString();
+                mConnection.beginBatchEdit();
+                mConnection.deleteTextBeforeCursor(wbTail.length());
+                mConnection.commitText(wbWord, 1);
+                mConnection.endBatchEdit();
+            }
+        }
         // Don't allow cancellation of manual pick
         mLastComposedWord.deactivate();
 

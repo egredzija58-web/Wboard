@@ -101,6 +101,16 @@ object WboardLook {
 
     const val PREF_URL_KEYS = "wb_url_keys" // true: kosa crta u adresama, @ u e-mail poljima
     const val PREF_ZOOM = "wb_zoom" // isklj / mala / srednja / velika
+    /** Boja aplikacije očitana sa zaslona (samo kad je uključeno praćenje boje aplikacije). */
+    @Volatile @JvmField var dynamicBg: Int? = null
+
+    /** Tema za samu tipkovnicu: boja aplikacije ako je uključeno praćenje, inače odabrana tema. */
+    fun keyboardTheme(prefs: SharedPreferences): Theme {
+        val dyn = dynamicBg
+        if (dyn != null && prefs.getBoolean(WboardColorService.PREF_FOLLOW, false)) return WboardColorService.themeFor(dyn)
+        return currentTheme(prefs)
+    }
+
     @Volatile @JvmField var urlKeys: Boolean = false
     @Volatile @JvmField var zoom: String = "srednja"
     @Volatile @JvmField var zoomBg: Int = 0xFF2B2C30.toInt()

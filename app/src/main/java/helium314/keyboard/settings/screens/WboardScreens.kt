@@ -393,6 +393,7 @@ fun WboardLookScreen(onBack: () -> Unit) {
                 }
             }
         }
+        WbFollowApp(p)
         if (themeId == "svoja") {
             Spacer(Modifier.height(12.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF1F2023)).padding(12.dp)) {
@@ -951,6 +952,39 @@ private fun WbExtraOptions(items: List<Any?>) {
                 else if (item != null) container?.get(item)?.Preference()
             }
         }
+        }
+    }
+}
+
+// ---------- praćenje boje aplikacije ----------
+
+@Composable
+private fun WbFollowApp(p: WbPrefs) {
+    val ctx = LocalContext.current
+    @Suppress("UNUSED_VARIABLE") val t0 = p.tick
+    val on = p.prefs.getBoolean(helium314.keyboard.latin.WboardColorService.PREF_FOLLOW, false)
+    val supported = helium314.keyboard.latin.WboardColorService.supported()
+    // provjeri dozvolu kad se korisnik vrati iz postavki sustava
+    var running by remember { mutableStateOf(helium314.keyboard.latin.WboardColorService.isRunning()) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) running = helium314.keyboard.latin.WboardColorService.isRunning()
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+    Spacer(Modifier.height(10.dp))
+    WbToggle(p, helium314.keyboard.latin.WboardColorService.PREF_FOLLOW, false, "Prati boju aplikacije",
+        when {
+            !supported -> "Potreban je Android 11 ili noviji"
+            on && !running -> "Uključi dozvolu: dodirni ovdje ispod"
+            else -> "Pozadina tipkovnice preuzima boju aplikacije u kojoj pišeš. Odabrana tema vrijedi kad je ovo isključeno."
+        })
+    if (on && supported && !running) {
+        WbNote("Za ovo Wboard treba dozvolu pristupačnosti. Koristi je samo da očita boju zaslona iznad tipkovnice – ne čita tekst i ništa ne šalje. U popisu pronađi „Wboard – boja aplikacije” i uključi ga. Ako je zasivljeno, u Postavke → Aplikacije → Wboard u izborniku ⋮ odaberi „Dopusti ograničene postavke”.")
+        WbButton("Otvori dozvolu pristupačnosti", Modifier.fillMaxWidth()) {
+            try { ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
         }
     }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wb_color_service_name">Wboard – boja aplikacije</string>
+    <string name="wb_color_service_description">Wboard očitava samo boju zaslona iznad tipkovnice, da pozadina tipkovnice prati boju aplikacije u kojoj pišeš. Ne čita tekst ni sadržaj prozora i ništa ne sprema ni šalje.</string>
+</resources>
