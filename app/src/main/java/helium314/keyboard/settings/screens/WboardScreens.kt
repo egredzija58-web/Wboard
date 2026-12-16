@@ -73,6 +73,7 @@ import helium314.keyboard.latin.WboardPersonal
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.WboardUpdater
@@ -171,37 +172,65 @@ private fun WbKeyboardPreview(p: WbPrefs, sel: String, words: List<String>, fiel
     val theme = WboardLook.currentTheme(prefs)
     val shapeId = WboardLook.shapeId(prefs)
     val bare = shapeId == "samo"
-    val keyH: Dp = (33f * WboardLook.heightFactor(prefs)).dp
+    // iste mjere kao prava tipkovnica (visina, razmaci, rubovi, donji red, font)
+    val hScale = try { Settings.readHeightScale(prefs, false, false) } catch (e: Throwable) { WboardLook.heightFactor(prefs) }
+    val gapScale = try { Settings.readKeyGapScale(prefs, false, false) } catch (e: Throwable) { 1f }
+    val bottomRowScale = try { Settings.readBottomRowScale(prefs, false, false) } catch (e: Throwable) { 1f }
+    val sidePad = try { Settings.readSidePaddingScale(prefs, false, false, false) } catch (e: Throwable) { 0f }
+    val bottomPad = try { Settings.readBottomPaddingScale(prefs, false, false) } catch (e: Throwable) { 1f }
+    val fontScale = prefs.getFloat(Settings.PREF_FONT_SCALE, Defaults.PREF_FONT_SCALE)
+    val hintScale = prefs.getFloat(Settings.PREF_HINT_FONT_SCALE, Defaults.PREF_HINT_FONT_SCALE)
+    val keyH: Dp = (33f * hScale).dp
+    val gapH: Dp = (4f * gapScale).dp
+    val gapV: Dp = (5f * gapScale).dp
+    val radius: Dp = when (shapeId) { "ravne" -> 1.5.dp; "okrugle" -> 30.dp; else -> 5.dp }
+    val combos = WboardLook.combos(prefs).toMap()
     val showHints = prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
+    val showDots = prefs.getBoolean(Settings.PREF_SHOW_POPUP_HINTS, Defaults.PREF_SHOW_POPUP_HINTS)
+    val numberRow = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW)
+    val emojiKey = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY)
+    val langKey = prefs.getBoolean(Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY)
+    val accentShift = prefs.getBoolean(Settings.PREF_ACCENT_SHIFTED_ICON, Defaults.PREF_ACCENT_SHIFTED_ICON)
+    val toolbar = prefs.getString(Settings.PREF_TOOLBAR_MODE, Defaults.PREF_TOOLBAR_MODE) ?: Defaults.PREF_TOOLBAR_MODE
+    val follow = prefs.getBoolean(helium314.keyboard.latin.WboardColorService.PREF_FOLLOW, false)
+    val spaceLabel = (prefs.getString(Settings.PREF_SPACE_BAR_TEXT, "") ?: "").ifBlank { wbSpaceLanguage(prefs) }
     val hintMap = mapOf("q" to "%", "w" to "\\", "e" to "|", "r" to "=", "t" to "[", "z" to "]", "u" to "<", "i" to ">", "o" to "{", "p" to "}",
         "a" to "@", "s" to "#", "d" to "$", "f" to "_", "g" to "&", "h" to "-", "j" to "+", "k" to "(", "l" to ")",
         "x" to "*", "c" to "\"", "v" to "'", "b" to ":", "n" to ";", "m" to "!")
-    val radius: Dp = when (shapeId) { "ravne" -> 1.5.dp; "okrugle" -> 20.dp; else -> 6.dp }
-    val combos = WboardLook.combos(prefs).toMap()
     val bg = Color(theme.bg)
     val keyC = Color(theme.key)
     val specC = Color(theme.spec)
     val textC = Color(theme.text)
+    val acc = Color(WboardLook.accent(prefs))
     val enterC = Color(WboardLook.enterColor(prefs))
     val enterText = if (androidx.core.graphics.ColorUtils.calculateLuminance(WboardLook.enterColor(prefs)) > 0.5) Color(0xFF17181B) else Color.White
-    val fs = (14f * minOf(1.15f, maxOf(0.9f, WboardLook.heightFactor(prefs)))).sp
+    val fs = (14f * fontScale * minOf(1.15f, maxOf(0.9f, hScale))).sp
+    val hintFs = (7f * hintScale).sp
 
     @Composable
-    fun RowScope.K(label: String, w: Float = 1f, spec: Boolean = false, enter: Boolean = false, small: Boolean = false, id: String = label) {
-        val shape: Shape = RoundedCornerShape(radius)
-        val fill = when { bare -> Color.Transparent; enter -> enterC; spec -> specC; else -> keyC }
-        val col = if (enter) (if (bare) (if (WboardLook.enterId(prefs) == "tema") textC else enterC) else enterText) else textC
+    fun RowScope.K(label: String, w: Float = 1f, spec: Boolean = false, enter: Boolean = false, space: Boolean = false,
+                   small: Boolean = false, id: String = label, h: Dp = keyH, color: Color? = null) {
+        val shape: Shape = if (enter && bare) CircleShape else RoundedCornerShape(radius)
+        val fill = when {
+            enter -> enterC
+            bare && space -> keyC
+            bare -> Color.Transparent
+            spec -> specC
+            else -> keyC
+        }
+        val col = color ?: if (enter) enterText else textC
         val hold = combos[id] ?: if (showHints) hintMap[id] else null
-        var m = Modifier.weight(w).height(keyH).clip(shape).background(fill)
-        if (sel.isNotEmpty() && sel == id) m = m.border(2.dp, WB_ACC, shape)
+        var m = Modifier.weight(w).height(h)
+        m = if (enter && bare) m.padding(horizontal = 4.dp) else m
+        m = m.clip(shape).background(fill)
+        if (sel.isNotEmpty() && sel == id) m = m.border(2.dp, acc, shape)
         Box(m, contentAlignment = Alignment.Center) {
-            Text(label, color = col, fontSize = if (small) 10.sp else fs, maxLines = 1, overflow = TextOverflow.Clip)
+            Text(label, color = col, fontSize = if (small) (10f * fontScale).sp else fs, maxLines = 1, overflow = TextOverflow.Clip)
             if (hold != null) {
-                Text(
-                    if (hold == "emoji") "☺" else hold.split(' ').first(),
-                    color = col.copy(alpha = 0.7f), fontSize = 7.sp,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 3.dp)
-                )
+                Text(if (hold == "emoji") "☺" else hold.split(' ').first(), color = col.copy(alpha = 0.7f), fontSize = hintFs,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 3.dp))
+            } else if (showDots && (id == "." || id == ",")) {
+                Text("…", color = col.copy(alpha = 0.6f), fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 3.dp))
             }
         }
     }
@@ -210,36 +239,56 @@ private fun WbKeyboardPreview(p: WbPrefs, sel: String, words: List<String>, fiel
         Box(
             Modifier.fillMaxWidth(0.75f).height(30.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFF26272B)).padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart
-        ) { Text(field, color = WB_MUTED, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        ) { Text(if (follow) "U aplikacijama boja prati aplikaciju" else field, color = WB_MUTED, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Spacer(Modifier.height(8.dp))
         Column(
-            Modifier.fillMaxWidth(0.75f).clip(RoundedCornerShape(12.dp)).background(bg).padding(start = 3.dp, end = 3.dp, bottom = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            Modifier.fillMaxWidth(0.75f).clip(RoundedCornerShape(12.dp)).background(bg)
+                .padding(start = (3f + 6f * sidePad).dp, end = (3f + 6f * sidePad).dp, bottom = (7f * bottomPad).dp),
+            verticalArrangement = Arrangement.spacedBy(gapV)
         ) {
-            Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-                words.forEachIndexed { i, w ->
-                    val mid = i == words.size / 2
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        if (mid && words.size == 3 && w.startsWith("["))
-                            Text(w, color = Color(0xFF17181B), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(WB_ACC).padding(horizontal = 8.dp, vertical = 2.dp))
-                        else
-                            Text(w, color = textC, fontSize = 12.sp, fontWeight = if (mid) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            if (toolbar != "HIDDEN") {
+                Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (toolbar == "EXPANDABLE")
+                        Text("›", color = textC, fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+                    if (toolbar == "TOOLBAR_KEYS") {
+                        listOf("⚙", "🎤", "📋", "↶", "↷", "⧉", "GIF").forEach {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(it, color = textC, fontSize = 12.sp) }
+                        }
+                    } else words.forEachIndexed { i, w ->
+                        val mid = i == words.size / 2
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            if (mid && words.size == 3 && w.startsWith("["))
+                                Text(w, color = enterText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(acc).padding(horizontal = 8.dp, vertical = 2.dp))
+                            else
+                                Text(w, color = textC, fontSize = 12.sp, fontWeight = if (mid) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        }
                     }
                 }
+            } else Spacer(Modifier.height(2.dp))
+            if (numberRow)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapH)) { "1234567890".forEach { K(it.toString(), h = keyH * 0.85f) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapH)) { "qwertzuiop".forEach { K(it.toString()) } }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp), horizontalArrangement = Arrangement.spacedBy(gapH)) { "asdfghjkl".forEach { K(it.toString()) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapH)) {
+                K("⇧", 1.5f, spec = true, color = if (accentShift) acc else null); "yxcvbnm".forEach { K(it.toString()) }; K("⌫", 1.5f, spec = true)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { "qwertzuiop".forEach { K(it.toString()) } }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { "asdfghjkl".forEach { K(it.toString()) } }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                K("⇧", 1.5f, spec = true); "yxcvbnm".forEach { K(it.toString()) }; K("⌫", 1.5f, spec = true)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                K("?123", 1.5f, spec = true, small = true); K(","); K("Hrvatski · English", 5f, small = true, id = " ")
-                K("."); K("↵", 1.5f, enter = true)
+            val bh = keyH * bottomRowScale
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapH)) {
+                K("?123", 1.5f, spec = true, small = true, h = bh); K(",", h = bh)
+                if (langKey) K("🌐", spec = true, small = true, h = bh, id = "lang")
+                if (emojiKey) K("☺", spec = true, h = bh, id = "emojikey")
+                K(spaceLabel, 5f - (if (langKey) 1f else 0f) - (if (emojiKey) 1f else 0f), space = true, small = true, id = " ", h = bh)
+                K(".", h = bh); K("↵", 1.5f, enter = true, h = bh)
             }
         }
     }
 }
+
+private fun wbSpaceLanguage(prefs: SharedPreferences): String = try {
+    val loc = helium314.keyboard.latin.utils.SubtypeSettings.getSelectedSubtype(prefs).locale()
+    loc.getDisplayLanguage(loc).replaceFirstChar { it.uppercase() }
+} catch (e: Throwable) { "Hrvatski" }
 
 // ---------- gradivni elementi ----------
 
