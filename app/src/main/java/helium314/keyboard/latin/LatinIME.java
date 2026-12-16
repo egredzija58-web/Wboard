@@ -671,13 +671,13 @@ public class LatinIME extends InputMethodService implements
         return mKeyboardSwitcher.onCreateInputView(KtxKt.getDisplayContext(this), mIsHardwareAcceleratedDrawingEnabled);
     }
 
-    @Override
     /** Wboard: ponovno iscrtaj tipkovnicu s novim bojama. */
     public void wbReloadTheme() {
         mKeyboardSwitcher.setThemeNeedsReload();
         mKeyboardSwitcher.updateKeyboardTheme(mDisplayContext);
     }
 
+    @Override
     public void setInputView(final View view) {
         super.setInputView(view);
         // updateSoftInputWindowLayoutParameters needs to happen after setInputView
