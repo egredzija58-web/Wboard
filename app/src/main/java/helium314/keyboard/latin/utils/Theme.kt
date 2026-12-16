@@ -19,16 +19,18 @@ import helium314.keyboard.latin.R
 fun Theme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val material3 = Typography()
     // Wboard: postavke uvijek u Wboardovim bojama (tamno, narančasti naglasak)
+    helium314.keyboard.latin.WbAccentState.ensure(LocalContext.current.prefs())
+    val acc = helium314.keyboard.latin.WbAccentState.value
     val colorScheme = darkColorScheme(
-        primary = androidx.compose.ui.graphics.Color(0xFFFF8A1F),
+        primary = androidx.compose.ui.graphics.Color(acc),
         onPrimary = androidx.compose.ui.graphics.Color(0xFF17181B),
-        primaryContainer = androidx.compose.ui.graphics.Color(0xFF4A3222),
+        primaryContainer = androidx.compose.ui.graphics.Color(androidx.core.graphics.ColorUtils.blendARGB(acc, 0xFF17181B.toInt(), 0.65f)),
         onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFFFE9D6),
-        secondary = androidx.compose.ui.graphics.Color(0xFFFF8A1F),
+        secondary = androidx.compose.ui.graphics.Color(acc),
         onSecondary = androidx.compose.ui.graphics.Color(0xFF17181B),
         secondaryContainer = androidx.compose.ui.graphics.Color(0xFF3A3B40),
         onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFEDEDED),
-        tertiary = androidx.compose.ui.graphics.Color(0xFFFFA552),
+        tertiary = androidx.compose.ui.graphics.Color(androidx.core.graphics.ColorUtils.blendARGB(acc, 0xFFFFFFFF.toInt(), 0.25f)),
         background = androidx.compose.ui.graphics.Color(0xFF17181B),
         onBackground = androidx.compose.ui.graphics.Color(0xFFEDEDED),
         surface = androidx.compose.ui.graphics.Color(0xFF17181B),

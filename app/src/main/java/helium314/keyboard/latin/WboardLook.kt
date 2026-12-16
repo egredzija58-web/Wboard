@@ -9,6 +9,8 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import androidx.core.graphics.ColorUtils
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 object WboardLook {
     const val PREF_THEME = "wb_theme"
@@ -25,11 +27,22 @@ object WboardLook {
     /** Boja tipke Enter (i ostalih istaknutih detalja). */
     fun enterColor(prefs: SharedPreferences): Int = when (enterId(prefs)) {
         "tema" -> currentTheme(prefs).spec
-        "svoja" -> prefs.getInt(PREF_ENTER_COLOR, ACCENT)
-        else -> ACCENT
+        "svoja" -> prefs.getInt(PREF_ENTER_COLOR, accent(prefs))
+        else -> accent(prefs)
     }
 
-    const val ACCENT = 0xFFFF8A1F.toInt()
+    // ---- boja naglaska (accent) ----
+    const val PREF_ACCENT = "wb_accent"
+    const val DEFAULT_ACCENT = 0xFFFF6A2B.toInt()
+    val ACCENT_PRESETS = listOf(
+        "Narančasta" to 0xFFFF6A2B.toInt(), "Jantarna" to 0xFFFFB020.toInt(), "Crvena" to 0xFFEF4444.toInt(),
+        "Ružičasta" to 0xFFEC4899.toInt(), "Ljubičasta" to 0xFF8B7CF6.toInt(), "Plava" to 0xFF3B82F6.toInt(),
+        "Tirkizna" to 0xFF2EC4B6.toInt(), "Zelena" to 0xFF22C55E.toInt(),
+    )
+    fun accent(prefs: SharedPreferences) = prefs.getInt(PREF_ACCENT, DEFAULT_ACCENT)
+    /** Trenutna boja naglaska (za tipkovnicu). */
+    @Volatile @JvmField var accentCached: Int = DEFAULT_ACCENT
+    val ACCENT: Int get() = accentCached
 
     class Theme(val id: String, val name: String, val bg: Int, val key: Int, val spec: Int, val text: Int)
 
@@ -41,7 +54,7 @@ object WboardLook {
         Theme("zelena", "Zelena", 0xFF13261C.toInt(), 0xFF244B36.toInt(), 0xFF1B3A2A.toInt(), 0xFFE3F5EA.toInt()),
     )
     const val DEFAULT_CUSTOM_BG = 0xFF1C2430.toInt()
-    const val DEFAULT_CUSTOM_KEY = 0xFFFF8A1F.toInt()
+    const val DEFAULT_CUSTOM_KEY = 0xFFFF6A2B.toInt()
     const val DEFAULT_CUSTOM_TEXT = 0xFF17181B.toInt()
 
     fun themeId(prefs: SharedPreferences) = prefs.getString(PREF_THEME, "tamna") ?: "tamna"
@@ -122,6 +135,7 @@ object WboardLook {
         comboMap = combos(prefs).toMap()
         currentRadiusDp = radiusDp(shapeId(prefs))
         urlKeys = prefs.getBoolean(PREF_URL_KEYS, false)
+        accentCached = accent(prefs)
         zoom = prefs.getString(PREF_ZOOM, "srednja") ?: "srednja"
         val t = currentTheme(prefs)
         zoomBg = t.key
@@ -150,5 +164,16 @@ object WboardLook {
         val parts = hold.split(' ').filter { it.isNotEmpty() }.map { esc(it) }
         if (parts.isEmpty()) return null
         return if (parts.size == 1) listOf("!noPanelAutoPopupKey!", parts[0]) else parts
+    }
+}
+
+/** Boja naglaska za postavke (Compose): promjena odmah osvježi sve ekrane. */
+object WbAccentState {
+    var value by androidx.compose.runtime.mutableIntStateOf(WboardLook.DEFAULT_ACCENT)
+    private var loaded = false
+    fun ensure(prefs: SharedPreferences) {
+        if (loaded) return
+        loaded = true
+        value = WboardLook.accent(prefs)
     }
 }

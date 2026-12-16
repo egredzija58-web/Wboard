@@ -18,7 +18,7 @@ fun WbSwitch(
     Switch(
         checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = Color(0xFFFF8A1F), checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+            checkedTrackColor = Color(helium314.keyboard.latin.WbAccentState.value), checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
             uncheckedTrackColor = Color(0xFF3A3B40), uncheckedThumbColor = Color(0xFFBDBEC2), uncheckedBorderColor = Color.Transparent,
         )
     )

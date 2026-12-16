@@ -74,7 +74,7 @@ class WboardGifActivity : ComponentActivity() {
         val bg = Color(theme.bg)
         val keyC = Color(theme.key)
         val textC = Color(theme.text)
-        val acc = Color(WboardLook.ACCENT)
+        val acc = Color(WboardLook.accent(prefs))
         setContent {
             var query by remember { mutableStateOf(lastQuery) }
             var results by remember { mutableStateOf<List<WboardGif.Gif>>(emptyList()) }

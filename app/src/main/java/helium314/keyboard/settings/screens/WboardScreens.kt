@@ -85,7 +85,7 @@ private val WB_PANEL2 = Color(0xFF2A2B2F)
 private val WB_TEXT = Color(0xFFEDEDED)
 private val WB_MUTED = Color(0xFFA9AAAF)
 private val WB_LINE = Color(0xFF2C2D31)
-private val WB_ACC = Color(0xFFFF8A1F)
+private val WB_ACC: Color get() = Color(helium314.keyboard.latin.WbAccentState.value)
 private val WB_PREVIEW_BG = Color(0xFF0E0F11)
 
 object WbRoutes {
@@ -418,6 +418,37 @@ fun WboardLookScreen(onBack: () -> Unit) {
                 }
             }
         }
+        WbHead("Boja naglaska")
+        WbNote("Boja tipke Enter, prekidača, oznaka i ostalih istaknutih detalja.")
+        run {
+            val cur = WboardLook.accent(prefs)
+            val presets = WboardLook.ACCENT_PRESETS
+            val cells: List<Pair<String, Int?>> = presets.map { it.first to (it.second as Int?) } + ("Svoja" to null)
+            cells.chunked(5).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { (name, c) ->
+                        val selected = if (c != null) cur == c else presets.none { it.second == cur }
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(42.dp).clip(CircleShape)
+                                    .background(if (c != null) Color(c) else Color(cur))
+                                    .border(if (selected) 3.dp else 1.dp, if (selected) Color.White else Color(0xFF3A3B40), CircleShape)
+                                    .clickable {
+                                        if (c != null) {
+                                            prefs.wb { putInt(WboardLook.PREF_ACCENT, c) }
+                                            helium314.keyboard.latin.WbAccentState.value = c
+                                        } else picking = WboardLook.PREF_ACCENT
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) { if (c == null) Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                            Spacer(Modifier.height(3.dp))
+                            Text(name, color = Color(0xFFC9CACE), fontSize = 10.5.sp, maxLines = 1)
+                        }
+                    }
+                    repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
         WbHead("Visina tipkovnice")
         var hp by remember { mutableStateOf(WboardLook.heightPercent(prefs).toFloat()) }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -444,10 +475,10 @@ fun WboardLookScreen(onBack: () -> Unit) {
         WbNote("„Samo slova” prikazuje znakove bez okvira i pozadine tipki.")
         WbHead("Tipka Enter")
         val ent = WboardLook.enterId(prefs)
-        WbPills(listOf("narancasta" to "Narančasta", "tema" to "Prati temu", "svoja" to "Svoja"), ent, { id -> prefs.wb { putString(WboardLook.PREF_ENTER, id) } })
+        WbPills(listOf("narancasta" to "Naglasak", "tema" to "Prati temu", "svoja" to "Svoja"), ent, { id -> prefs.wb { putString(WboardLook.PREF_ENTER, id) } })
         if (ent == "svoja") {
             Spacer(Modifier.height(8.dp))
-            val ec = prefs.getInt(WboardLook.PREF_ENTER_COLOR, WboardLook.ACCENT)
+            val ec = prefs.getInt(WboardLook.PREF_ENTER_COLOR, WboardLook.accent(prefs))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1F2023)).clickable { picking = WboardLook.PREF_ENTER_COLOR }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -476,14 +507,22 @@ fun WboardLookScreen(onBack: () -> Unit) {
     }
     val key = picking
     if (key != null) {
-        val def = when (key) { WboardLook.PREF_CUSTOM_BG -> WboardLook.DEFAULT_CUSTOM_BG; WboardLook.PREF_CUSTOM_KEY -> WboardLook.DEFAULT_CUSTOM_KEY; WboardLook.PREF_ENTER_COLOR -> WboardLook.ACCENT; else -> WboardLook.DEFAULT_CUSTOM_TEXT }
+        val def = when (key) { WboardLook.PREF_CUSTOM_BG -> WboardLook.DEFAULT_CUSTOM_BG; WboardLook.PREF_CUSTOM_KEY -> WboardLook.DEFAULT_CUSTOM_KEY; WboardLook.PREF_ENTER_COLOR -> WboardLook.accent(prefs); WboardLook.PREF_ACCENT -> WboardLook.DEFAULT_ACCENT; else -> WboardLook.DEFAULT_CUSTOM_TEXT }
         ColorPickerDialog(
             onDismissRequest = { picking = null },
             initialColor = prefs.getInt(key, def),
-            title = when (key) { WboardLook.PREF_CUSTOM_BG -> "Pozadina"; WboardLook.PREF_CUSTOM_KEY -> "Tipke"; WboardLook.PREF_ENTER_COLOR -> "Tipka Enter"; else -> "Slova" },
+            title = when (key) { WboardLook.PREF_CUSTOM_BG -> "Pozadina"; WboardLook.PREF_CUSTOM_KEY -> "Tipke"; WboardLook.PREF_ENTER_COLOR -> "Tipka Enter"; WboardLook.PREF_ACCENT -> "Boja naglaska"; else -> "Slova" },
             showDefault = true,
-            onDefault = { prefs.wb { remove(key) }; picking = null },
-            onConfirmed = { c -> prefs.wb { putInt(key, c or 0xFF000000.toInt()) }; picking = null },
+            onDefault = {
+                prefs.wb { remove(key) }
+                if (key == WboardLook.PREF_ACCENT) helium314.keyboard.latin.WbAccentState.value = WboardLook.DEFAULT_ACCENT
+                picking = null
+            },
+            onConfirmed = { c ->
+                prefs.wb { putInt(key, c or 0xFF000000.toInt()) }
+                if (key == WboardLook.PREF_ACCENT) helium314.keyboard.latin.WbAccentState.value = c or 0xFF000000.toInt()
+                picking = null
+            },
         )
     }
 }
