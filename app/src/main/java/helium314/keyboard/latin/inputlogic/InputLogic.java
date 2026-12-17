@@ -1460,6 +1460,13 @@ public final class InputLogic {
     }
 
     private void restartSuggestionsAfterDelete(InputTransaction inputTransaction) {
+        // Wboard: dok se tipka za brisanje drži, ne vraćaj riječ u stanje pisanja nakon svakog brisanja –
+        // to se u nekim aplikacijama utrkuje s brisanjem pa se obrisana riječ ponovno pojavi.
+        // Prijedlozi se obnove tek kad se tipka pusti.
+        if (inputTransaction.getEvent().isKeyRepeat()) {
+            mLatinIME.mHandler.postResumeSuggestions(true /* shouldDelay */);
+            return;
+        }
         if (mConnection.hasSlowInputConnection()) {
             mSuggestionStripViewAccessor.setNeutralSuggestionStrip();
         } else if (inputTransaction.getSettingsValues().needsToLookupSuggestions()
